@@ -352,7 +352,11 @@ def cmd_process(args):
 
 def cmd_validate(args):
     """Run validation loop scan on recent events."""
-    stats = process_validation_events(limit=args.limit)
+    try:
+        stats = process_validation_events(limit=args.limit)
+    except ValueError as exc:
+        print(f"[SPARK] Validation scan failed: {exc}")
+        sys.exit(1)
     print("[SPARK] Validation scan")
     print(f"  processed: {stats.get('processed', 0)}")
     print(f"  validated: {stats.get('validated', 0)}")

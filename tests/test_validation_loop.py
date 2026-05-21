@@ -117,5 +117,31 @@ def test_validation_no_match(tmp_path, monkeypatch):
     assert ins.times_contradicted == 0
 
 
+def test_validation_rejects_negative_limit(tmp_path, monkeypatch):
+    _setup_env(tmp_path, monkeypatch)
+
+    from lib import validation_loop as vl
+
+    with pytest.raises(ValueError, match="limit must be zero or greater"):
+        vl.process_validation_events(limit=-1)
+
+    assert not (tmp_path / "validation_state.json").exists()
+
+
+def test_validation_zero_limit_is_noop(tmp_path, monkeypatch):
+    q, _cl, vl = _setup_env(tmp_path, monkeypatch)
+
+    q.quick_capture(
+        q.EventType.USER_PROMPT,
+        session_id="s4",
+        data={"payload": {"role": "user", "text": "Please use TypeScript."}},
+    )
+
+    stats = vl.process_validation_events(limit=0)
+
+    assert stats == {"processed": 0, "validated": 0, "contradicted": 0, "surprises": 0}
+    assert not (tmp_path / "validation_state.json").exists()
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

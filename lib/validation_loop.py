@@ -209,6 +209,10 @@ def _apply_validation(
 
 def process_validation_events(limit: int = 200) -> Dict[str, int]:
     """Process queued user prompts and validate preference/communication insights."""
+    limit = int(limit)
+    if limit < 0:
+        raise ValueError("limit must be zero or greater")
+
     state = _load_state()
     offset = int(state.get("offset", 0))
 
