@@ -318,13 +318,32 @@ def cmd_process(args):
     start = time.time()
 
     max_iterations = args.max_iterations
-    timeout_s = args.timeout
+    timeout_s = float(args.timeout)
+    interval_s = float(args.interval)
+    memory_limit = int(args.memory_limit)
+    pattern_limit = int(args.pattern_limit)
+
+    if timeout_s < 0:
+        print("[SPARK] Timeout must be zero or greater")
+        raise SystemExit(1)
+    if interval_s < 0:
+        print("[SPARK] Interval must be zero or greater")
+        raise SystemExit(1)
+    if memory_limit < 0:
+        print("[SPARK] Memory limit must be zero or greater")
+        raise SystemExit(1)
+    if pattern_limit < 0:
+        print("[SPARK] Pattern limit must be zero or greater")
+        raise SystemExit(1)
+    if args.drain and timeout_s == 0:
+        print("[SPARK] bridge_worker cycles: 0, patterns processed: 0")
+        return
 
     while True:
         stats = run_bridge_cycle(
             query=args.query,
-            memory_limit=args.memory_limit,
-            pattern_limit=args.pattern_limit,
+            memory_limit=memory_limit,
+            pattern_limit=pattern_limit,
         )
         write_bridge_heartbeat(stats)
         iterations += 1
@@ -345,7 +364,7 @@ def cmd_process(args):
             break
         if stats.get("pattern_processed", 0) <= 0 and not errors:
             break
-        time.sleep(max(0.5, float(args.interval)))
+        time.sleep(max(0.5, interval_s))
 
     print(f"[SPARK] bridge_worker cycles: {iterations}, patterns processed: {processed}")
 
