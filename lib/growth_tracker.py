@@ -90,7 +90,7 @@ class GrowthTracker:
     Creates a narrative of growth, not just numbers.
     """
     
-    GROWTH_FILE = Path(__file__).parent.parent / ".spark" / "growth.json"
+    GROWTH_FILE = Path.home() / ".spark" / "growth.json"
     
     def __init__(self):
         self.snapshots: List[GrowthSnapshot] = []
