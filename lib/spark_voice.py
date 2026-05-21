@@ -172,6 +172,11 @@ class SparkVoice:
     
     def get_recent_growth(self, limit: int = 5) -> List[GrowthMoment]:
         """Get recent growth moments."""
+        limit = int(limit)
+        if limit < 0:
+            raise ValueError("growth limit must be >= 0")
+        if limit == 0:
+            return []
         return [
             GrowthMoment(**g) 
             for g in self.data["growth_moments"][-limit:]

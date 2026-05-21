@@ -1832,7 +1832,10 @@ def cmd_voice(args):
         return
     
     if args.growth:
-        moments = voice.get_recent_growth(args.limit or 5)
+        limit = int(args.limit)
+        if limit < 0:
+            raise SystemExit("[SPARK] voice growth limit must be >= 0")
+        moments = voice.get_recent_growth(limit)
         print(f"\nðŸ“ˆ Growth Moments ({len(moments)})\n")
         for m in moments:
             print(f"   Before: {m.before}")
