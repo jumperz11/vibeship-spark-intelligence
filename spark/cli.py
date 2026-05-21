@@ -85,6 +85,7 @@ from lib.project_profile import (
     record_entry,
     infer_domain,
     set_phase,
+    VALID_PHASES,
     completion_score,
 )
 from lib.memory_banks import store_memory, sync_insights_to_banks, get_bank_stats
@@ -1758,12 +1759,18 @@ def cmd_project_capture(args):
 
 
 def cmd_project_phase(args):
-    profile = load_profile(Path(args.project) if args.project else None)
     if args.set_phase:
-        set_phase(profile, args.set_phase)
+        if (args.set_phase or "").strip().lower() not in VALID_PHASES:
+            print("[SPARK] Invalid phase. Use: discovery, prototype, polish, launch")
+            raise SystemExit(1)
+        profile = load_profile(Path(args.project) if args.project else None)
+        if not set_phase(profile, args.set_phase):
+            print("[SPARK] Invalid phase. Use: discovery, prototype, polish, launch")
+            raise SystemExit(1)
         ensure_questions(profile)
         print(f"[SPARK] Phase set: {profile.get('phase')}")
     else:
+        profile = load_profile(Path(args.project) if args.project else None)
         print(f"[SPARK] Phase: {profile.get('phase')}")
 
 def cmd_surprises(args):

@@ -96,6 +96,8 @@ PHASE_QUESTIONS: Dict[str, List[Dict[str, str]]] = {
     ],
 }
 
+VALID_PHASES = frozenset(PHASE_QUESTIONS.keys())
+
 DOMAIN_PHASE_QUESTIONS: Dict[str, List[Dict[str, str]]] = {
     "game_dev:prototype": [
         {"id": "game_proto_feedback", "category": "feedback", "question": "What immediate player feedback is critical?"},
@@ -332,12 +334,13 @@ def record_entry(profile: Dict[str, Any], entry_type: str, text: str, meta: Opti
     return entry
 
 
-def set_phase(profile: Dict[str, Any], phase: str) -> None:
+def set_phase(profile: Dict[str, Any], phase: str) -> bool:
     phase_val = (phase or "").strip().lower()
-    if not phase_val:
-        return
+    if not phase_val or phase_val not in VALID_PHASES:
+        return False
     profile["phase"] = phase_val
     record_entry(profile, "phase_history", f"phase -> {phase_val}", meta={})
+    return True
 
 
 def completion_score(profile: Dict[str, Any]) -> Dict[str, Any]:
