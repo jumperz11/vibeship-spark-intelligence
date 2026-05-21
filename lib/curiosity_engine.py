@@ -282,7 +282,7 @@ class CuriosityEngine:
 
         return [g for _, g in relevant[:limit]]
 
-    def fill_gap(self, gap_id: str, answer: str, valuable: bool = True):
+    def fill_gap(self, gap_id: str, answer: str, valuable: bool = True) -> bool:
         """
         Fill a knowledge gap with an answer.
 
@@ -292,7 +292,7 @@ class CuriosityEngine:
             valuable: Whether this answer was actually valuable
         """
         if gap_id not in self.gaps:
-            return
+            return False
 
         gap = self.gaps[gap_id]
         gap.filled = True
@@ -336,6 +336,7 @@ class CuriosityEngine:
                 )
             except Exception:
                 pass
+        return True
 
     def suggest_question(self, context: str = "") -> Optional[KnowledgeGap]:
         """

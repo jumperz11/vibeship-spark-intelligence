@@ -2065,7 +2065,10 @@ def cmd_curiosity(args):
         gap_id = args.fill
         answer = args.answer or ""
         valuable = not args.not_valuable
-        engine.fill_gap(gap_id, answer, valuable)
+        filled = engine.fill_gap(gap_id, answer, valuable)
+        if not filled:
+            print(f"[SPARK] Gap not found for id: {gap_id}")
+            raise SystemExit(1)
         print(f"[SPARK] Gap {gap_id} filled. Valuable: {valuable}")
         return
 
