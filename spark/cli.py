@@ -1628,13 +1628,28 @@ def _print_project_questions(profile, limit: int = 5):
         print(f"   - [{cat}] {qid}: {text}")
 
 
+def _project_dir_arg(args) -> Path | None:
+    raw = getattr(args, "project", None)
+    if not raw:
+        return None
+    project_dir = Path(raw).expanduser()
+    if not project_dir.exists():
+        print(f"[SPARK] Project path not found: {project_dir}")
+        sys.exit(1)
+    if not project_dir.is_dir():
+        print(f"[SPARK] Project path is not a directory: {project_dir}")
+        sys.exit(1)
+    return project_dir
+
+
 def cmd_project_init(args):
-    profile = load_profile(Path(args.project) if args.project else None)
+    project_dir = _project_dir_arg(args)
+    profile = load_profile(project_dir)
     if args.domain:
         profile["domain"] = args.domain
         save_profile(profile)
     if not profile.get("domain"):
-        profile["domain"] = infer_domain(Path(args.project) if args.project else None)
+        profile["domain"] = infer_domain(project_dir)
         save_profile(profile)
     added = ensure_questions(profile)
     print(f"[SPARK] Project: {profile.get('project_key')}  Domain: {profile.get('domain')}")
@@ -1644,7 +1659,7 @@ def cmd_project_init(args):
 
 
 def cmd_project_status(args):
-    profile = load_profile(Path(args.project) if args.project else None)
+    profile = load_profile(_project_dir_arg(args))
     score = completion_score(profile)
     print(f"[SPARK] Project: {profile.get('project_key')}")
     print(f"   Domain: {profile.get('domain')}")
@@ -1665,13 +1680,13 @@ def cmd_project_status(args):
 
 
 def cmd_project_questions(args):
-    profile = load_profile(Path(args.project) if args.project else None)
+    profile = load_profile(_project_dir_arg(args))
     ensure_questions(profile)
     _print_project_questions(profile, args.limit)
 
 
 def cmd_project_answer(args):
-    profile = load_profile(Path(args.project) if args.project else None)
+    profile = load_profile(_project_dir_arg(args))
     ensure_questions(profile)
     entry = record_answer(profile, args.id, args.text or "")
     if not entry:
@@ -1690,7 +1705,7 @@ def cmd_project_answer(args):
 
 
 def cmd_project_capture(args):
-    profile = load_profile(Path(args.project) if args.project else None)
+    profile = load_profile(_project_dir_arg(args))
     entry_type = args.type
     text = (args.text or "").strip()
     if not text:
@@ -1758,7 +1773,7 @@ def cmd_project_capture(args):
 
 
 def cmd_project_phase(args):
-    profile = load_profile(Path(args.project) if args.project else None)
+    profile = load_profile(_project_dir_arg(args))
     if args.set_phase:
         set_phase(profile, args.set_phase)
         ensure_questions(profile)
