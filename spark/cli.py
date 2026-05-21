@@ -1602,7 +1602,12 @@ def cmd_eidos_purge_telemetry(args):
 
 def cmd_validate_ingest(args):
     """Validate recent queue events for schema issues."""
-    stats = scan_queue_events(limit=args.limit)
+    limit = int(args.limit)
+    if limit < 0:
+        print("[SPARK] Ingest validation limit must be zero or greater")
+        raise SystemExit(1)
+
+    stats = scan_queue_events(limit=limit)
     if not args.no_write:
         write_ingest_report(stats)
     print("[SPARK] Ingest validation")

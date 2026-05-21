@@ -54,6 +54,9 @@ def _validate_event_row(row: Dict[str, Any]) -> str:
 
 def scan_queue_events(*, limit: int = 500) -> Dict[str, Any]:
     """Scan recent queue events and report schema issues."""
+    limit = int(limit)
+    if limit < 0:
+        raise ValueError("limit must be zero or greater")
     stats: Dict[str, Any] = {
         "checked_at": None,
         "window": limit,
