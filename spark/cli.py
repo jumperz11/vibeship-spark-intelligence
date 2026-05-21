@@ -483,6 +483,68 @@ def cmd_services(args):
     print("")
 
 
+def _print_mission_compat_header(command: str) -> None:
+    print(f"[SPARK] {command}")
+    print("  Spark Compete mission compatibility command.")
+
+
+def cmd_providers(args):
+    """Compatibility guidance for provider-readiness missions."""
+    if getattr(args, "providers_cmd", None) not in {None, "status"}:
+        print("Run `spark providers status` for provider readiness guidance.")
+        return
+
+    _print_mission_compat_header("providers status")
+    print("  Current readiness surface: spark advisory doctor")
+    print("  Setup surface: spark advisory quality --profile enhanced --provider auto")
+    print("  Secret rule: use environment variables; do not paste provider keys into chat or proof.")
+
+
+def cmd_smoke(args):
+    """Compatibility guidance for first-run smoke missions."""
+    if getattr(args, "smoke_cmd", None) not in {None, "first-run"}:
+        print("Run `spark smoke first-run` for first-run readiness guidance.")
+        return
+
+    _print_mission_compat_header("smoke first-run")
+    print("  Run: spark health")
+    print("  Run: spark status")
+    print("  Run: spark services")
+    print("  Pass signal: health succeeds, status is readable, and required services are running or clearly stopped.")
+
+
+def cmd_live(args):
+    """Compatibility guidance for live-status missions."""
+    if getattr(args, "live_cmd", None) not in {None, "status"}:
+        print("Run `spark live status` for live readiness guidance.")
+        return
+
+    _print_mission_compat_header("live status")
+    print("  Current live surface: spark services")
+    print("  Current system surface: spark status")
+    print("  Compare service health, worker heartbeat freshness, and any stopped optional surfaces.")
+
+
+def cmd_security(args):
+    """Compatibility guidance for security-audit missions."""
+    if getattr(args, "security_cmd", None) not in {None, "audit"}:
+        print("Run `spark security audit` for safe audit guidance.")
+        return
+
+    _print_mission_compat_header("security audit")
+    print("  No destructive action is taken by this compatibility command.")
+    print("  Safe checks: inspect proof for secrets, keep logs bounded/redacted, and avoid raw tokens in chat.")
+    print("  Current CLI surfaces: spark health, spark status, spark services")
+
+
+def cmd_update(args):
+    """Compatibility guidance for update missions."""
+    _print_mission_compat_header("update")
+    print("  This build does not run an automatic updater from the compatibility command.")
+    print("  Before updating: save work, check git status, and keep a rollback path.")
+    print("  Current safe surfaces: spark status, spark services, spark sync-context")
+
+
 def _should_start_watchdog(args) -> bool:
     lite_env = os.environ.get("SPARK_LITE", "").lower() in ("1", "true", "yes")
     if getattr(args, "lite", False) or lite_env:
@@ -2577,10 +2639,20 @@ Commands:
   health      Run health check
   events      Show recent events from queue
   capture     Memory capture suggestions (portable)
+  smoke       Mission compatibility for first-run smoke checks
+  providers   Mission compatibility for provider readiness
+  live        Mission compatibility for live readiness
+  security    Mission compatibility for safe audit guidance
+  update      Mission compatibility for update guidance
 
 Examples:
   spark status
   spark services
+  spark smoke first-run
+  spark providers status
+  spark live status
+  spark security audit
+  spark update
   spark up --sync-context
   spark sync
   spark promote --dry-run
@@ -2677,6 +2749,25 @@ Examples:
 
     # health
     subparsers.add_parser("health", help="Health check")
+
+    # Spark Compete mission compatibility commands
+    smoke_parser = subparsers.add_parser("smoke", help="Mission compatibility for first-run smoke checks")
+    smoke_sub = smoke_parser.add_subparsers(dest="smoke_cmd")
+    smoke_sub.add_parser("first-run", help="Show current first-run smoke surfaces")
+
+    providers_parser = subparsers.add_parser("providers", help="Mission compatibility for provider readiness")
+    providers_sub = providers_parser.add_subparsers(dest="providers_cmd")
+    providers_sub.add_parser("status", help="Show current provider readiness surfaces")
+
+    live_parser = subparsers.add_parser("live", help="Mission compatibility for live readiness")
+    live_sub = live_parser.add_subparsers(dest="live_cmd")
+    live_sub.add_parser("status", help="Show current live readiness surfaces")
+
+    security_parser = subparsers.add_parser("security", help="Mission compatibility for safe audit guidance")
+    security_sub = security_parser.add_subparsers(dest="security_cmd")
+    security_sub.add_parser("audit", help="Show current safe audit surfaces")
+
+    subparsers.add_parser("update", help="Mission compatibility for update guidance")
     
     # events
     events_parser = subparsers.add_parser("events", help="Show recent events")
@@ -3059,6 +3150,11 @@ Examples:
         "sync-context": cmd_sync_context,
         "decay": cmd_decay,
         "health": cmd_health,
+        "smoke": cmd_smoke,
+        "providers": cmd_providers,
+        "live": cmd_live,
+        "security": cmd_security,
+        "update": cmd_update,
         "events": cmd_events,
         "opportunities": cmd_opportunities,
         "advisory": cmd_advisory,
