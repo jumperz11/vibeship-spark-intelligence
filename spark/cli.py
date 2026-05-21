@@ -1539,7 +1539,11 @@ def cmd_sync_banks(args):
     if hasattr(args, 'categories') and args.categories:
         categories = args.categories.split(',')
 
-    stats = sync_insights_to_banks(min_reliability=min_rel, categories=categories, dry_run=dry_run)
+    try:
+        stats = sync_insights_to_banks(min_reliability=min_rel, categories=categories, dry_run=dry_run)
+    except ValueError as exc:
+        print(f"[SPARK] Sync banks failed: {exc}")
+        raise SystemExit(1)
 
     mode = "DRY RUN" if dry_run else "APPLIED"
     print(f"[SPARK] Sync Insights to Banks ({mode})")

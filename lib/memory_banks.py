@@ -521,8 +521,14 @@ def sync_insights_to_banks(
     """
     from lib.cognitive_learner import get_cognitive_learner, CognitiveCategory
 
+    min_reliability = float(min_reliability)
+    if not 0.0 <= min_reliability <= 1.0:
+        raise ValueError("min_reliability must be between 0 and 1")
+
     if categories is None:
         categories = ["user_understanding", "communication", "wisdom"]
+    else:
+        categories = [str(cat).strip() for cat in categories if str(cat).strip()]
 
     # Map string categories to enum values
     category_map = {
@@ -535,10 +541,15 @@ def sync_insights_to_banks(
         "self_awareness": CognitiveCategory.SELF_AWARENESS,
     }
 
+    unknown_categories = [cat for cat in categories if cat not in category_map]
+    if unknown_categories:
+        valid = ", ".join(sorted(category_map.keys()))
+        unknown = ", ".join(unknown_categories)
+        raise ValueError(f"unknown categories: {unknown}. Valid: {valid}")
+
     target_categories = set()
     for cat in categories:
-        if cat in category_map:
-            target_categories.add(category_map[cat])
+        target_categories.add(category_map[cat])
 
     cog = get_cognitive_learner()
 
