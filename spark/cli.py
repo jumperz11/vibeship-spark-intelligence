@@ -1139,15 +1139,15 @@ def cmd_opportunities(args):
     sub = getattr(args, "opps_cmd", None) or "list"
     if sub == "list":
         rows = load_self_opportunities(
-            limit=int(args.limit or 20),
-            scope_type=args.scope_type,
-            scope_id=args.scope_id,
-            project_id=args.project_id,
-            operation=args.operation,
-            since_hours=args.since_hours,
+            limit=int(getattr(args, "limit", 20) or 20),
+            scope_type=getattr(args, "scope_type", None),
+            scope_id=getattr(args, "scope_id", None),
+            project_id=getattr(args, "project_id", None),
+            operation=getattr(args, "operation", None),
+            since_hours=getattr(args, "since_hours", None),
         )
         latest = decisions_by_opportunity_id()
-        if not args.all:
+        if not getattr(args, "all", False):
             filtered = []
             for r in rows:
                 oid = str(r.get("opportunity_id") or "").strip()
@@ -1157,7 +1157,7 @@ def cmd_opportunities(args):
                 filtered.append(r)
             rows = filtered
 
-        if args.json:
+        if getattr(args, "json", False):
             print(json.dumps(rows, indent=2, ensure_ascii=True))
             return
 
