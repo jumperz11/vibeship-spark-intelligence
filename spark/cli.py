@@ -396,14 +396,18 @@ def cmd_write(args):
 def cmd_sync_context(args):
     """Sync bootstrap context to platform outputs."""
     project_dir = Path(args.project).expanduser() if args.project else None
-    stats = sync_context(
-        project_dir=project_dir,
-        min_reliability=args.min_reliability,
-        min_validations=args.min_validations,
-        limit=args.limit,
-        include_promoted=(not args.no_promoted),
-        diagnose=args.diagnose,
-    )
+    try:
+        stats = sync_context(
+            project_dir=project_dir,
+            min_reliability=args.min_reliability,
+            min_validations=args.min_validations,
+            limit=args.limit,
+            include_promoted=(not args.no_promoted),
+            diagnose=args.diagnose,
+        )
+    except ValueError as exc:
+        print(f"[SPARK] Sync context failed: {exc}")
+        sys.exit(1)
     out = {
         "selected": stats.selected,
         "promoted_selected": stats.promoted_selected,

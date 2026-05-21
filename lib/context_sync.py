@@ -54,6 +54,13 @@ class SyncStats:
     diagnostics: Optional[Dict] = None
 
 
+def _validate_limit(limit: Optional[int]) -> int:
+    value = DEFAULT_MAX_ITEMS if limit is None else int(limit)
+    if value < 0:
+        raise ValueError("limit must be zero or greater")
+    return value
+
+
 def _parse_adapter_list(raw: Any) -> List[str]:
     if isinstance(raw, str):
         items = [p.strip().lower() for p in raw.split(",")]
@@ -283,6 +290,21 @@ def _select_insights(
     cognitive: Optional[CognitiveLearner] = None,
     project_context: Optional[Dict] = None,
 ) -> List[CognitiveInsight]:
+    limit = _validate_limit(limit)
+    if limit == 0:
+        if diagnostics is not None:
+            diagnostics.update({
+                "min_reliability": min_reliability,
+                "min_validations": min_validations,
+                "limit": limit,
+                "high_validation_override": high_validation_override,
+                "raw_ranked": 0,
+                "deduped_unique": 0,
+                "duplicates_dropped": 0,
+                "selected": [],
+            })
+        return []
+
     cognitive = cognitive or CognitiveLearner()
 
     # Pull a larger ranked set to allow filtering without starving the output.
@@ -715,6 +737,7 @@ def sync_context(
     include_promoted: bool = True,
     diagnose: bool = False,
 ) -> SyncStats:
+    limit = _validate_limit(limit)
     cognitive = CognitiveLearner()
     # Prune stale insights (conservative defaults)
     cognitive.prune_stale(max_age_days=180.0, min_effective=0.2)
