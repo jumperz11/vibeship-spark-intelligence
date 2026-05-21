@@ -25,8 +25,118 @@ from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import quote
 
 from .models import Step, Evaluation
+
+
+def default_deferred_db_path() -> Path:
+    """Return the default EIDOS database path without creating it."""
+    return Path.home() / ".spark" / "eidos.db"
+
+
+def _empty_deferred_stats() -> Dict[str, Any]:
+    return {
+        "total": 0,
+        "resolved": 0,
+        "pending": 0,
+        "overdue": 0,
+        "by_reason": {},
+    }
+
+
+def _deferred_table_exists(conn: sqlite3.Connection) -> bool:
+    row = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'deferred_validations'"
+    ).fetchone()
+    return row is not None
+
+
+def _collect_deferred_stats(conn: sqlite3.Connection) -> Dict[str, Any]:
+    total = conn.execute(
+        "SELECT COUNT(*) FROM deferred_validations"
+    ).fetchone()[0]
+
+    resolved = conn.execute(
+        "SELECT COUNT(*) FROM deferred_validations WHERE resolved = 1"
+    ).fetchone()[0]
+
+    pending = conn.execute("""
+        SELECT COUNT(*) FROM deferred_validations
+        WHERE resolved = 0
+        AND (strftime('%s', 'now') - deferred_at) <= max_wait_seconds
+    """).fetchone()[0]
+
+    overdue = conn.execute("""
+        SELECT COUNT(*) FROM deferred_validations
+        WHERE resolved = 0
+        AND (strftime('%s', 'now') - deferred_at) > max_wait_seconds
+    """).fetchone()[0]
+
+    by_reason = {}
+    for row in conn.execute("""
+        SELECT reason, COUNT(*), SUM(CASE WHEN resolved = 1 THEN 1 ELSE 0 END)
+        FROM deferred_validations
+        GROUP BY reason
+    """):
+        by_reason[row[0]] = {"total": row[1], "resolved": row[2]}
+
+    return {
+        "total": total,
+        "resolved": resolved,
+        "pending": pending,
+        "overdue": overdue,
+        "by_reason": by_reason,
+    }
+
+
+def _readonly_connection(db_path: Path) -> sqlite3.Connection:
+    uri_path = quote(str(db_path), safe="/:")
+    conn = sqlite3.connect(f"file:{uri_path}?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def get_deferred_stats_readonly(db_path: Optional[str] = None) -> Dict[str, Any]:
+    """Read deferred validation stats without creating the EIDOS database."""
+    path = Path(db_path) if db_path else default_deferred_db_path()
+    if not path.exists():
+        return _empty_deferred_stats()
+
+    with _readonly_connection(path) as conn:
+        if not _deferred_table_exists(conn):
+            return _empty_deferred_stats()
+        return _collect_deferred_stats(conn)
+
+
+def get_deferred_overdue_readonly(db_path: Optional[str] = None) -> List["DeferredValidation"]:
+    """Read overdue deferred validations without creating the EIDOS database."""
+    path = Path(db_path) if db_path else default_deferred_db_path()
+    if not path.exists():
+        return []
+
+    with _readonly_connection(path) as conn:
+        if not _deferred_table_exists(conn):
+            return []
+        rows = conn.execute("""
+            SELECT * FROM deferred_validations
+            WHERE resolved = 0
+            AND (strftime('%s', 'now') - deferred_at) > max_wait_seconds
+        """).fetchall()
+        return [_row_to_deferred(row) for row in rows]
+
+
+def _row_to_deferred(row: sqlite3.Row) -> "DeferredValidation":
+    return DeferredValidation(
+        step_id=row["step_id"],
+        reason=row["reason"],
+        deferred_at=row["deferred_at"],
+        max_wait_seconds=row["max_wait_seconds"],
+        reminder_sent=bool(row["reminder_sent"]),
+        resolved=bool(row["resolved"]),
+        resolved_at=row["resolved_at"],
+        resolution_method=row["resolution_method"] or "",
+    )
 
 
 class ValidationMethod(Enum):
@@ -169,9 +279,9 @@ class DeferredValidationTracker:
 
     def __init__(self, db_path: Optional[str] = None):
         if db_path is None:
-            spark_dir = Path.home() / ".spark"
+            spark_dir = default_deferred_db_path().parent
             spark_dir.mkdir(exist_ok=True)
-            db_path = str(spark_dir / "eidos.db")
+            db_path = str(default_deferred_db_path())
 
         self.db_path = db_path
         self._init_db()
@@ -284,55 +394,12 @@ class DeferredValidationTracker:
 
     def _row_to_deferred(self, row: sqlite3.Row) -> DeferredValidation:
         """Convert database row to DeferredValidation."""
-        return DeferredValidation(
-            step_id=row["step_id"],
-            reason=row["reason"],
-            deferred_at=row["deferred_at"],
-            max_wait_seconds=row["max_wait_seconds"],
-            reminder_sent=bool(row["reminder_sent"]),
-            resolved=bool(row["resolved"]),
-            resolved_at=row["resolved_at"],
-            resolution_method=row["resolution_method"] or ""
-        )
+        return _row_to_deferred(row)
 
     def get_stats(self) -> Dict[str, Any]:
         """Get deferred validation statistics."""
         with sqlite3.connect(self.db_path) as conn:
-            total = conn.execute(
-                "SELECT COUNT(*) FROM deferred_validations"
-            ).fetchone()[0]
-
-            resolved = conn.execute(
-                "SELECT COUNT(*) FROM deferred_validations WHERE resolved = 1"
-            ).fetchone()[0]
-
-            pending = conn.execute("""
-                SELECT COUNT(*) FROM deferred_validations
-                WHERE resolved = 0
-                AND (strftime('%s', 'now') - deferred_at) <= max_wait_seconds
-            """).fetchone()[0]
-
-            overdue = conn.execute("""
-                SELECT COUNT(*) FROM deferred_validations
-                WHERE resolved = 0
-                AND (strftime('%s', 'now') - deferred_at) > max_wait_seconds
-            """).fetchone()[0]
-
-            by_reason = {}
-            for row in conn.execute("""
-                SELECT reason, COUNT(*), SUM(CASE WHEN resolved = 1 THEN 1 ELSE 0 END)
-                FROM deferred_validations
-                GROUP BY reason
-            """):
-                by_reason[row[0]] = {"total": row[1], "resolved": row[2]}
-
-            return {
-                "total": total,
-                "resolved": resolved,
-                "pending": pending,
-                "overdue": overdue,
-                "by_reason": by_reason
-            }
+            return _collect_deferred_stats(conn)
 
 
 # Singleton instance

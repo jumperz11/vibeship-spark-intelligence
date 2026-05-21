@@ -67,6 +67,7 @@ from .escalation import (
 from .validation import (
     ValidationMethod, ValidationResult, DeferredValidation,
     DeferredValidationTracker, get_deferred_tracker,
+    get_deferred_stats_readonly, get_deferred_overdue_readonly,
     validate_step, is_positive_validation, is_negative_validation,
     DEFERRAL_LIMITS
 )
@@ -190,6 +191,8 @@ __all__ = [
     "DeferredValidation",
     "DeferredValidationTracker",
     "get_deferred_tracker",
+    "get_deferred_stats_readonly",
+    "get_deferred_overdue_readonly",
     "validate_step",
     "is_positive_validation",
     "is_negative_validation",

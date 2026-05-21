@@ -2197,10 +2197,9 @@ def cmd_eidos(args):
         Phase, Outcome, DistillationType,
         get_metrics_calculator, get_evidence_store,
         run_full_migration, validate_migration,
-        get_deferred_tracker
+        get_deferred_tracker, get_deferred_stats_readonly,
+        get_deferred_overdue_readonly
     )
-
-    store = get_store()
 
     # Metrics command
     if args.metrics:
@@ -2305,8 +2304,7 @@ def cmd_eidos(args):
 
     # Deferred validations command
     if args.deferred:
-        tracker = get_deferred_tracker()
-        stats = tracker.get_stats()
+        stats = get_deferred_stats_readonly()
 
         print(f"\n{'=' * 60}")
         print(f"  Deferred Validations")
@@ -2322,7 +2320,7 @@ def cmd_eidos(args):
                 print(f"    {reason}: {data['total']} ({data['resolved']} resolved)")
 
         # Show overdue items
-        overdue = tracker.get_overdue()
+        overdue = get_deferred_overdue_readonly()
         if overdue:
             print(f"\n  Overdue Items:")
             for d in overdue[:5]:
@@ -2330,6 +2328,8 @@ def cmd_eidos(args):
                 print(f"    - {d.step_id}: {d.reason} ({hours:.1f}h ago)")
         print()
         return
+
+    store = get_store()
 
     if args.stats:
         stats = store.get_stats()
