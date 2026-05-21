@@ -2152,11 +2152,15 @@ def cmd_contradictions(args):
     detector = get_contradiction_detector()
 
     if args.unresolved:
+        limit = int(args.limit)
+        if limit < 0:
+            raise SystemExit("[SPARK] contradiction limit must be >= 0")
         unresolved = detector.get_unresolved()
+        unresolved = unresolved[:limit]
         print(f"\n{'=' * 60}")
         print(f"  Unresolved Contradictions ({len(unresolved)})")
         print(f"{'=' * 60}")
-        for idx, c in unresolved[:args.limit or 10]:
+        for idx, c in unresolved:
             print(f"\n  [{idx}] {c.contradiction_type.value.upper()} (confidence: {c.confidence:.2f})")
             print(f"    Existing: {c.existing_text[:60]}...")
             print(f"    New: {c.new_text[:60]}...")
