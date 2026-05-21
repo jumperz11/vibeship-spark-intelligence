@@ -46,7 +46,7 @@ from .distillation_engine import (
     DistillationEngine, get_distillation_engine,
     ReflectionResult, DistillationCandidate
 )
-from .store import EidosStore, get_store
+from .store import EidosStore, get_store, get_stats_readonly
 
 # New components
 from .guardrails import (
@@ -156,6 +156,7 @@ __all__ = [
     # Store
     "EidosStore",
     "get_store",
+    "get_stats_readonly",
 
     # Guardrails (NEW)
     "GuardrailEngine",

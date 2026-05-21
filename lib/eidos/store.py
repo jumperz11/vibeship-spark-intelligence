@@ -20,6 +20,7 @@ import sqlite3
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+from urllib.parse import quote
 
 from ..distillation_transformer import transform_for_advisory
 from .models import (
@@ -28,6 +29,60 @@ from .models import (
 )
 
 _SQL_IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def default_store_path() -> Path:
+    """Return the default EIDOS database path without creating it."""
+    return Path.home() / ".spark" / "eidos.db"
+
+
+def _empty_stats(db_path: str) -> Dict[str, Any]:
+    return {
+        "episodes": 0,
+        "steps": 0,
+        "distillations": 0,
+        "policies": 0,
+        "success_rate": 0,
+        "high_confidence_distillations": 0,
+        "db_path": db_path,
+    }
+
+
+def _collect_stats(conn: sqlite3.Connection, db_path: str) -> Dict[str, Any]:
+    episode_count = conn.execute("SELECT COUNT(*) FROM episodes").fetchone()[0]
+    step_count = conn.execute("SELECT COUNT(*) FROM steps").fetchone()[0]
+    distillation_count = conn.execute("SELECT COUNT(*) FROM distillations").fetchone()[0]
+    policy_count = conn.execute("SELECT COUNT(*) FROM policies").fetchone()[0]
+
+    success_episodes = conn.execute(
+        "SELECT COUNT(*) FROM episodes WHERE outcome = 'success'"
+    ).fetchone()[0]
+
+    high_conf_distillations = conn.execute(
+        "SELECT COUNT(*) FROM distillations WHERE confidence >= 0.7"
+    ).fetchone()[0]
+
+    return {
+        "episodes": episode_count,
+        "steps": step_count,
+        "distillations": distillation_count,
+        "policies": policy_count,
+        "success_rate": success_episodes / episode_count if episode_count > 0 else 0,
+        "high_confidence_distillations": high_conf_distillations,
+        "db_path": db_path,
+    }
+
+
+def get_stats_readonly(db_path: Optional[str] = None) -> Dict[str, Any]:
+    """Read EIDOS statistics without creating the default database."""
+    path = Path(db_path) if db_path else default_store_path()
+    db_path_str = str(path)
+    if not path.exists():
+        return _empty_stats(db_path_str)
+
+    uri_path = quote(db_path_str, safe="/:")
+    with sqlite3.connect(f"file:{uri_path}?mode=ro", uri=True) as conn:
+        return _collect_stats(conn, db_path_str)
 
 
 def _normalize_distillation_statement(text: str) -> str:
@@ -80,9 +135,9 @@ class EidosStore:
             db_path: Path to SQLite database. Defaults to ~/.spark/eidos.db
         """
         if db_path is None:
-            spark_dir = Path.home() / ".spark"
+            spark_dir = default_store_path().parent
             spark_dir.mkdir(exist_ok=True)
-            db_path = str(spark_dir / "eidos.db")
+            db_path = str(default_store_path())
 
         self.db_path = db_path
         self._init_db()
@@ -1234,30 +1289,7 @@ class EidosStore:
     def get_stats(self) -> Dict[str, Any]:
         """Get database statistics."""
         with sqlite3.connect(self.db_path) as conn:
-            episode_count = conn.execute("SELECT COUNT(*) FROM episodes").fetchone()[0]
-            step_count = conn.execute("SELECT COUNT(*) FROM steps").fetchone()[0]
-            distillation_count = conn.execute("SELECT COUNT(*) FROM distillations").fetchone()[0]
-            policy_count = conn.execute("SELECT COUNT(*) FROM policies").fetchone()[0]
-
-            # Success rate
-            success_episodes = conn.execute(
-                "SELECT COUNT(*) FROM episodes WHERE outcome = 'success'"
-            ).fetchone()[0]
-
-            # High confidence distillations
-            high_conf_distillations = conn.execute(
-                "SELECT COUNT(*) FROM distillations WHERE confidence >= 0.7"
-            ).fetchone()[0]
-
-            return {
-                "episodes": episode_count,
-                "steps": step_count,
-                "distillations": distillation_count,
-                "policies": policy_count,
-                "success_rate": success_episodes / episode_count if episode_count > 0 else 0,
-                "high_confidence_distillations": high_conf_distillations,
-                "db_path": self.db_path
-            }
+            return _collect_stats(conn, self.db_path)
 
     def purge_telemetry_distillations(self, dry_run: bool = False, max_preview: int = 20) -> Dict[str, Any]:
         """Remove telemetry/primitive distillations from the EIDOS store."""

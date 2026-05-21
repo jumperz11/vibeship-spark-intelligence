@@ -2192,15 +2192,13 @@ def cmd_contradictions(args):
 def cmd_eidos(args):
     """EIDOS - Self-evolving intelligence system."""
     from lib.eidos import (
-        get_store, get_control_plane, get_distillation_engine,
+        get_store, get_stats_readonly, get_control_plane, get_distillation_engine,
         Episode, Step, Distillation, Policy,
         Phase, Outcome, DistillationType,
         get_metrics_calculator, get_evidence_store,
         run_full_migration, validate_migration,
         get_deferred_tracker
     )
-
-    store = get_store()
 
     # Metrics command
     if args.metrics:
@@ -2332,7 +2330,7 @@ def cmd_eidos(args):
         return
 
     if args.stats:
-        stats = store.get_stats()
+        stats = get_stats_readonly()
         print(f"\n{'=' * 60}")
         print(f"  EIDOS Intelligence Store")
         print(f"{'=' * 60}")
@@ -2347,6 +2345,7 @@ def cmd_eidos(args):
         return
 
     if args.episodes:
+        store = get_store()
         episodes = store.get_recent_episodes(limit=args.limit or 10)
         print(f"\n{'=' * 60}")
         print(f"  Recent Episodes ({len(episodes)})")
@@ -2367,6 +2366,7 @@ def cmd_eidos(args):
         return
 
     if args.distillations:
+        store = get_store()
         dtype = None
         if args.type:
             dtype = DistillationType(args.type)
@@ -2394,6 +2394,7 @@ def cmd_eidos(args):
         return
 
     if args.policies:
+        store = get_store()
         policies = store.get_all_policies()
         print(f"\n{'=' * 60}")
         print(f"  Policies ({len(policies)})")
@@ -2405,6 +2406,7 @@ def cmd_eidos(args):
         return
 
     if args.steps:
+        store = get_store()
         episode_id = args.episode
         if episode_id:
             steps = store.get_episode_steps(episode_id)
@@ -2429,7 +2431,7 @@ def cmd_eidos(args):
         return
 
     # Default: show overview
-    stats = store.get_stats()
+    stats = get_stats_readonly()
     print(f"\n{'=' * 60}")
     print(f"  EIDOS: Self-Evolving Intelligence")
     print(f"{'=' * 60}")
