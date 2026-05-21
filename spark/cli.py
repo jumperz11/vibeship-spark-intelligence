@@ -367,10 +367,10 @@ def cmd_learnings(args):
     insights.sort(key=lambda x: x.created_at, reverse=True)
     
     limit = args.limit or 10
-    print(f"\nðŸ“š Recent Cognitive Insights (showing {min(limit, len(insights))} of {len(insights)})\n")
+    print(f"\n[INFO] Recent Cognitive Insights (showing {min(limit, len(insights))} of {len(insights)})\n")
     
     for insight in insights[:limit]:
-        status = "âœ“ Promoted" if insight.promoted else f"{insight.reliability:.0%} reliable"
+        status = "[OK] Promoted" if insight.promoted else f"{insight.reliability:.0%} reliable"
         print(f"[{insight.category.value}] {insight.insight}")
         print(f"   {status} | {insight.times_validated} validations | {insight.created_at[:10]}")
         print()
@@ -539,7 +539,7 @@ def cmd_events(args):
     limit = args.limit or 20
     events = read_recent_events(limit)
     
-    print(f"\nðŸ“‹ Recent Events (showing {len(events)} of {count_events()})\n")
+    print(f"\n[INFO] Recent Events (showing {len(events)} of {count_events()})\n")
     
     for event in events:
         tool_str = f" [{event.tool_name}]" if event.tool_name else ""
@@ -1194,7 +1194,7 @@ def cmd_surprises(args):
     if args.insights:
         # Show insights/analysis
         insights = aha.get_insights()
-        print("\nðŸ’¡ Surprise Analysis\n")
+        print("\n[INFO] Surprise Analysis\n")
         for key, value in insights.items():
             if key != "recommendations":
                 print(f"   {key}: {value}")
@@ -1209,7 +1209,7 @@ def cmd_surprises(args):
         # Surface pending surprises
         pending = aha.surface_all_pending()
         if pending:
-            print("\nðŸ’¡ Surfacing Surprises:\n")
+            print("\n[INFO] Surfacing Surprises:\n")
             for s in pending:
                 print(s)
                 print()
@@ -1221,7 +1221,7 @@ def cmd_surprises(args):
     limit = args.limit or 10
     surprises = aha.get_recent_surprises(limit)
     
-    print(f"\nðŸ’¡ Recent Surprises (showing {len(surprises)})\n")
+    print(f"\n[INFO] Recent Surprises (showing {len(surprises)})\n")
     
     for s in surprises:
         print(s.format_visible())
@@ -1243,7 +1243,7 @@ def cmd_voice(args):
     
     if args.opinions:
         opinions = voice.get_strong_opinions() if args.strong else voice.get_opinions()
-        print(f"\nðŸŽ­ Spark's Opinions ({len(opinions)} total)\n")
+        print(f"\n[INFO] Spark's Opinions ({len(opinions)} total)\n")
         for o in opinions:
             strength = "strongly" if o.strength > 0.8 else "tends to"
             print(f"   [{o.topic}] {strength} prefer {o.preference}")
@@ -1254,7 +1254,7 @@ def cmd_voice(args):
     
     if args.growth:
         moments = voice.get_recent_growth(args.limit or 5)
-        print(f"\nðŸ“ˆ Growth Moments ({len(moments)})\n")
+        print(f"\n[INFO] Growth Moments ({len(moments)})\n")
         for m in moments:
             print(f"   Before: {m.before}")
             print(f"   After: {m.after}")
@@ -1264,7 +1264,7 @@ def cmd_voice(args):
     
     # Default: show status
     stats = voice.get_stats()
-    print("\nðŸŽ­ Spark Voice Status\n")
+    print("\n[INFO] Spark Voice Status\n")
     print(f"   {voice.get_status_voice()}")
     print()
     print(f"   Age: {stats['age_days']} days")
@@ -1325,22 +1325,22 @@ def cmd_bridge(args):
     
     if args.update:
         update_spark_context(query=args.query)
-        print("âœ“ Updated SPARK_CONTEXT.md with active learnings")
+        print("[OK] Updated SPARK_CONTEXT.md with active learnings")
     elif args.promote:
         count = auto_promote_insights()
         if count > 0:
-            print(f"âœ“ Promoted {count} high-value insights to MEMORY.md")
+            print(f"[OK] Promoted {count} high-value insights to MEMORY.md")
         else:
             print("No insights ready for promotion yet")
     elif args.status:
         status = bridge_status()
         print(f"\n  Bridge Status")
-        print(f"  {'â”€' * 30}")
+        print(f"  {'-' * 30}")
         print(f"  High-value insights: {status['high_value_insights']}")
         print(f"  Lessons learned: {status['lessons_learned']}")
         print(f"  Strong opinions: {status['strong_opinions']}")
-        print(f"  Context file: {'âœ“' if status['context_exists'] else 'âœ—'}")
-        print(f"  Memory file: {'âœ“' if status['memory_exists'] else 'âœ—'}")
+        print(f"  Context file: {'[OK]' if status['context_exists'] else '[MISS]'}")
+        print(f"  Memory file: {'[OK]' if status['memory_exists'] else '[MISS]'}")
         print()
     else:
         # Default: show active context
@@ -2492,7 +2492,7 @@ def cmd_timeline(args):
     # Show timeline
     timeline = growth.get_timeline(args.limit or 10)
     if timeline:
-        print("\nðŸ“… Timeline\n")
+        print("\n[INFO] Timeline\n")
         for item in timeline:
             date = item['timestamp'][:10]
             print(f"   [{date}] {item['title']}")
@@ -2501,7 +2501,7 @@ def cmd_timeline(args):
     # Show delta if requested
     if args.delta:
         delta = growth.get_growth_delta(args.delta)
-        print(f"\nðŸ“Š Change over last {args.delta}h:")
+        print(f"\n[INFO] Change over last {args.delta}h:")
         print(f"   Insights: +{delta.get('insights_delta', 0)}")
         print(f"   Reliability: {delta.get('reliability_delta', 0):+.0%}")
         print(f"   Aha moments: +{delta.get('aha_delta', 0)}")
@@ -2542,7 +2542,7 @@ def cmd_learn(args):
         confidence=args.reliability
     )
     
-    print(f"\nâœ“ Learned [{category.value}]: {insight.insight}")
+    print(f"\n[OK] Learned [{category.value}]: {insight.insight}")
     print(f"  Reliability: {insight.reliability:.0%}")
     if args.context:
         print(f"  Context: {args.context}")
