@@ -2844,6 +2844,10 @@ def cmd_chips(args):
         except Exception:
             return 0
 
+    def _fail(message: str) -> None:
+        print(message)
+        raise SystemExit(1)
+
     if args.action == "list":
         chips = registry.get_installed()
         if not chips:
@@ -2877,54 +2881,48 @@ def cmd_chips(args):
 
     elif args.action == "install":
         if not args.path:
-            print("[SPARK] Use --path to specify chip YAML file")
-            return
+            _fail("[SPARK] Use --path to specify chip YAML file")
 
         path = Path(args.path).expanduser()
         if not path.exists():
-            print(f"[SPARK] File not found: {path}")
-            return
+            _fail(f"[SPARK] File not found: {path}")
 
         try:
             chip = registry.install(path)
             if not chip:
-                print(f"[SPARK] Install failed: {path}")
-                return
+                _fail(f"[SPARK] Install failed: {path}")
             print(f"[SPARK] Installed chip: {chip.id} v{chip.version}")
             print(f"        Name: {chip.name}")
             print(f"        Use 'spark chips activate {chip.id}' to enable")
         except Exception as e:
-            print(f"[SPARK] Install failed: {e}")
+            _fail(f"[SPARK] Install failed: {e}")
 
     elif args.action == "uninstall":
         if not args.chip_id:
-            print("[SPARK] Specify chip ID to uninstall")
-            return
+            _fail("[SPARK] Specify chip ID to uninstall")
 
         if registry.uninstall(args.chip_id):
             print(f"[SPARK] Uninstalled chip: {args.chip_id}")
         else:
-            print(f"[SPARK] Chip not found: {args.chip_id}")
+            _fail(f"[SPARK] Chip not found: {args.chip_id}")
 
     elif args.action == "activate":
         if not args.chip_id:
-            print("[SPARK] Specify chip ID to activate")
-            return
+            _fail("[SPARK] Specify chip ID to activate")
 
         if registry.activate(args.chip_id):
             print(f"[SPARK] Activated chip: {args.chip_id}")
         else:
-            print(f"[SPARK] Chip not found: {args.chip_id}")
+            _fail(f"[SPARK] Chip not found: {args.chip_id}")
 
     elif args.action == "deactivate":
         if not args.chip_id:
-            print("[SPARK] Specify chip ID to deactivate")
-            return
+            _fail("[SPARK] Specify chip ID to deactivate")
 
         if registry.deactivate(args.chip_id):
             print(f"[SPARK] Deactivated chip: {args.chip_id}")
         else:
-            print(f"[SPARK] Chip not found: {args.chip_id}")
+            _fail(f"[SPARK] Chip not found: {args.chip_id}")
 
     elif args.action == "status":
         chip_id = args.chip_id
@@ -2938,8 +2936,7 @@ def cmd_chips(args):
 
         chip = registry.get_chip(chip_id)
         if not chip:
-            print(f"[SPARK] Chip not found: {chip_id}")
-            return
+            _fail(f"[SPARK] Chip not found: {chip_id}")
 
         active = registry.is_active(chip_id)
         print(f"\n[SPARK] Chip: {chip.id}")
@@ -2961,8 +2958,10 @@ def cmd_chips(args):
     elif args.action == "insights":
         chip_id = args.chip_id
         if not chip_id:
-            print("[SPARK] Specify chip ID to view insights")
-            return
+            _fail("[SPARK] Specify chip ID to view insights")
+
+        if not registry.get_chip(chip_id):
+            _fail(f"[SPARK] Chip not found: {chip_id}")
 
         insights = runtime.get_insights(chip_id, limit=args.limit or 10)
 
@@ -2979,13 +2978,11 @@ def cmd_chips(args):
     elif args.action == "test":
         chip_id = args.chip_id
         if not chip_id:
-            print("[SPARK] Specify chip ID to test")
-            return
+            _fail("[SPARK] Specify chip ID to test")
 
         chip = registry.get_chip(chip_id)
         if not chip:
-            print(f"[SPARK] Chip not found: {chip_id}")
-            return
+            _fail(f"[SPARK] Chip not found: {chip_id}")
 
         # Test with sample event
         test_text = args.test_text or "This is a test event"
@@ -3012,8 +3009,7 @@ def cmd_chips(args):
             # Show questions for a specific chip
             chip = registry.get_chip(chip_id)
             if not chip:
-                print(f"[SPARK] Chip not found: {chip_id}")
-                return
+                _fail(f"[SPARK] Chip not found: {chip_id}")
 
             if not chip.questions:
                 print(f"[SPARK] Chip {chip_id} has no questions defined")
@@ -3043,7 +3039,7 @@ def cmd_chips(args):
                 print()
 
     else:
-        print("Unknown action. Use: list, install, uninstall, activate, deactivate, status, insights, test, questions")
+        _fail("Unknown action. Use: list, install, uninstall, activate, deactivate, status, insights, test, questions")
 
 
 def cmd_timeline(args):
