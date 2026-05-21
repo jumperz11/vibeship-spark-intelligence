@@ -1616,7 +1616,10 @@ def cmd_validate_ingest(args):
 
 
 def _print_project_questions(profile, limit: int = 5):
-    suggested = get_suggested_questions(profile, limit=limit)
+    try:
+        suggested = get_suggested_questions(profile, limit=limit)
+    except ValueError as e:
+        raise SystemExit(f"[SPARK] {e}") from e
     if not suggested:
         print("[SPARK] No unanswered questions.")
         return

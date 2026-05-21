@@ -248,6 +248,12 @@ def ensure_questions(profile: Dict[str, Any]) -> int:
 
 
 def get_suggested_questions(profile: Dict[str, Any], limit: int = 3, include_chips: bool = True) -> List[Dict[str, Any]]:
+    limit = 3 if limit is None else int(limit)
+    if limit < 0:
+        raise ValueError("project question limit must be >= 0")
+    if limit == 0:
+        return []
+
     ensure_questions(profile)
     questions = profile.get("questions") or []
     unanswered = [q for q in questions if not q.get("answered_at")]
@@ -283,7 +289,7 @@ def get_suggested_questions(profile: Dict[str, Any], limit: int = 3, include_chi
                     "affects_learning": cq.get("affects_learning", []),
                 })
 
-    return (unanswered + extra + chip_questions)[: max(1, int(limit or 3))]
+    return (unanswered + extra + chip_questions)[:limit]
 
 
 def record_answer(profile: Dict[str, Any], question_id: str, answer: str) -> Optional[Dict[str, Any]]:
