@@ -2720,6 +2720,10 @@ def cmd_advisory(args):
         return
 
     if advisory_cmd == "setup":
+        if not sys.stdin.isatty():
+            print("[SPARK] Advisory setup requires an interactive terminal. No changes made.")
+            print("Use `spark advisory set` or `spark advisory on` to apply preferences non-interactively.")
+            return
         current = get_current_advisory_preferences()
         setup = get_advisory_setup_questions(current=current)
         questions = setup.get("questions") if isinstance(setup, dict) else []
