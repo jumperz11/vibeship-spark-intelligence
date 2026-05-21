@@ -1375,6 +1375,7 @@ def cmd_advice_feedback(args):
         print(f"[SPARK] Advice feedback recorded for {len(ids)} item(s){' on ' + tool if tool else ''}.")
     else:
         print(f"[SPARK] Advice feedback failed: {result.get('message')}")
+        raise SystemExit(1)
 
 
 def cmd_eval(args):
