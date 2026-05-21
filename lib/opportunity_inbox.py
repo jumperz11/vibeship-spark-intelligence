@@ -74,6 +74,12 @@ def load_self_opportunities(
     operation: Optional[str] = None,
     since_hours: Optional[float] = None,
 ) -> List[Dict[str, Any]]:
+    limit = 20 if limit is None else int(limit)
+    if limit < 0:
+        raise ValueError("limit must be zero or greater")
+    if limit == 0:
+        return []
+
     rows = _read_jsonl(SELF_FILE, limit=8000)
     if since_hours is not None:
         cutoff = time.time() - (float(since_hours) * 3600.0)
@@ -100,7 +106,7 @@ def load_self_opportunities(
 
     rows = [r for r in rows if _match(r)]
     rows.sort(key=lambda r: float(r.get("ts") or 0.0), reverse=True)
-    return rows[: max(1, int(limit or 20))]
+    return rows[:limit]
 
 
 def load_decisions(limit: int = 2000) -> List[Decision]:
@@ -231,4 +237,3 @@ def write_task_file(
     out_path = out_dir / f"{time.strftime('%Y-%m-%d')}_{safe_oid}.md"
     out_path.write_text(render_task_markdown(row) + "\n", encoding="utf-8")
     return out_path
-

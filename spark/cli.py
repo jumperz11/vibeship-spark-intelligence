@@ -1138,14 +1138,20 @@ def cmd_opportunities(args):
 
     sub = getattr(args, "opps_cmd", None) or "list"
     if sub == "list":
-        rows = load_self_opportunities(
-            limit=int(args.limit or 20),
-            scope_type=args.scope_type,
-            scope_id=args.scope_id,
-            project_id=args.project_id,
-            operation=args.operation,
-            since_hours=args.since_hours,
-        )
+        raw_limit = getattr(args, "limit", 20)
+        limit = int(raw_limit if raw_limit is not None else 20)
+        try:
+            rows = load_self_opportunities(
+                limit=limit,
+                scope_type=args.scope_type,
+                scope_id=args.scope_id,
+                project_id=args.project_id,
+                operation=args.operation,
+                since_hours=args.since_hours,
+            )
+        except ValueError as exc:
+            print(f"[SPARK] Opportunities list failed: {exc}")
+            sys.exit(1)
         latest = decisions_by_opportunity_id()
         if not args.all:
             filtered = []
