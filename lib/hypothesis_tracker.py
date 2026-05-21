@@ -361,6 +361,11 @@ class HypothesisTracker:
 
     def get_testable_hypotheses(self, limit: int = 5) -> List[Hypothesis]:
         """Get hypotheses that need testing (predictions to make)."""
+        limit = 5 if limit is None else int(limit)
+        if limit < 0:
+            raise ValueError("hypothesis limit must be >= 0")
+        if limit == 0:
+            return []
         testable = [
             h for h in self.hypotheses.values()
             if h.state in (HypothesisState.HYPOTHESIS, HypothesisState.TESTING)

@@ -2090,7 +2090,10 @@ def cmd_hypotheses(args):
     tracker = get_hypothesis_tracker()
 
     if args.testable:
-        hypotheses = tracker.get_testable_hypotheses(limit=args.limit or 5)
+        try:
+            hypotheses = tracker.get_testable_hypotheses(limit=args.limit)
+        except ValueError as e:
+            raise SystemExit(f"[SPARK] {e}") from e
         print(f"\n{'=' * 60}")
         print(f"  Testable Hypotheses ({len(hypotheses)})")
         print(f"{'=' * 60}")
@@ -2104,11 +2107,15 @@ def cmd_hypotheses(args):
         return
 
     if args.pending:
+        limit = int(args.limit)
+        if limit < 0:
+            raise SystemExit("[SPARK] hypothesis limit must be >= 0")
         pending = tracker.get_pending_predictions()
+        pending = pending[:limit]
         print(f"\n{'=' * 60}")
         print(f"  Pending Predictions ({len(pending)})")
         print(f"{'=' * 60}")
-        for h_id, idx, h, p in pending[:args.limit or 10]:
+        for h_id, idx, h, p in pending:
             print(f"\n  Hypothesis: {h.statement[:60]}...")
             print(f"    Prediction: {p.prediction_text}")
             print(f"    Context: {p.context[:40]}...")
