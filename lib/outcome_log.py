@@ -237,6 +237,12 @@ def read_outcomes(
 
 def get_unlinked_outcomes(limit: int = 50) -> List[Dict[str, Any]]:
     """Get outcomes that haven't been linked to any insight yet."""
+    limit = int(limit)
+    if limit < 0:
+        raise ValueError("limit must be zero or greater")
+    if limit == 0:
+        return []
+
     outcomes = read_outcomes(limit=limit * 2)
     links = get_outcome_links(limit=None)
 

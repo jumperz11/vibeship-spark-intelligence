@@ -1462,8 +1462,13 @@ def cmd_outcome_validate(args):
 
 def cmd_outcome_unlinked(args):
     """List outcomes without insight links."""
-    limit = int(args.limit or 20)
-    outcomes = get_unlinked_outcomes(limit=limit)
+    raw_limit = getattr(args, "limit", 20)
+    limit = int(raw_limit if raw_limit is not None else 20)
+    try:
+        outcomes = get_unlinked_outcomes(limit=limit)
+    except ValueError as exc:
+        print(f"[SPARK] Outcome unlinked failed: {exc}")
+        sys.exit(1)
 
     if not outcomes:
         print("[SPARK] No unlinked outcomes found.")

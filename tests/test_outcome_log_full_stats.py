@@ -71,6 +71,31 @@ def test_read_and_link_limits_support_none(tmp_path, monkeypatch):
     assert len(outcome_log.get_outcome_links(limit=5)) == 5
 
 
+def test_unlinked_outcomes_limit_bounds(tmp_path, monkeypatch):
+    outcomes_file = tmp_path / "outcomes.jsonl"
+    links_file = tmp_path / "outcome_links.jsonl"
+
+    _write_jsonl(
+        outcomes_file,
+        [
+            {"outcome_id": "o1", "polarity": "pos", "text": "first", "created_at": 1.0},
+            {"outcome_id": "o2", "polarity": "neg", "text": "second", "created_at": 2.0},
+        ],
+    )
+    monkeypatch.setattr(outcome_log, "OUTCOMES_FILE", outcomes_file)
+    monkeypatch.setattr(outcome_log, "OUTCOME_LINKS_FILE", links_file)
+
+    assert outcome_log.get_unlinked_outcomes(limit=0) == []
+    assert [row["outcome_id"] for row in outcome_log.get_unlinked_outcomes(limit=1)] == ["o2"]
+
+    try:
+        outcome_log.get_unlinked_outcomes(limit=-1)
+    except ValueError as exc:
+        assert str(exc) == "limit must be zero or greater"
+    else:
+        raise AssertionError("negative limit should fail")
+
+
 def test_append_outcome_lock_prevents_rotate_append_loss(tmp_path, monkeypatch):
     outcomes_file = tmp_path / "outcomes.jsonl"
     monkeypatch.setattr(outcome_log, "OUTCOMES_FILE", outcomes_file)
