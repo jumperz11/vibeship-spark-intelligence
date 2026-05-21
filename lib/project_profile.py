@@ -146,14 +146,14 @@ def _profile_path(project_key: str) -> Path:
     return PROJECT_DIR / f"{project_key}.json"
 
 
-def infer_domain(project_dir: Optional[Path] = None, hint: Optional[str] = None) -> str:
+def infer_domain(project_dir: Optional[Path] = None, hint: Optional[str] = None, *, use_cache: bool = True) -> str:
     if hint:
         return hint
 
     root = Path(project_dir or Path.cwd()).resolve()
     name = root.name.lower()
     try:
-        ctx = get_project_context(root)
+        ctx = get_project_context(root, use_cache=use_cache)
     except Exception:
         ctx = {}
 
@@ -182,11 +182,11 @@ def get_project_key(project_dir: Optional[Path] = None) -> str:
     return root.name or "default"
 
 
-def load_profile(project_dir: Optional[Path] = None) -> Dict[str, Any]:
+def load_profile(project_dir: Optional[Path] = None, *, use_cache: bool = True) -> Dict[str, Any]:
     project_key = get_project_key(project_dir)
     path = _profile_path(project_key)
     if not path.exists():
-        domain = infer_domain(project_dir)
+        domain = infer_domain(project_dir, use_cache=use_cache)
         return _default_profile(project_key, domain)
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -198,7 +198,7 @@ def load_profile(project_dir: Optional[Path] = None) -> Dict[str, Any]:
         return data
     except Exception as e:
         log_debug("project_profile", "load_profile failed", e)
-        domain = infer_domain(project_dir)
+        domain = infer_domain(project_dir, use_cache=use_cache)
         return _default_profile(project_key, domain)
 
 

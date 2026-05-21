@@ -18,6 +18,19 @@ def test_detect_project_context_js(tmp_path, monkeypatch):
     assert "react" in ctx["frameworks"]
 
 
+def test_get_project_context_without_cache_does_not_write_cache(tmp_path, monkeypatch):
+    cache_path = tmp_path / "cache.json"
+    project_dir = tmp_path / "project"
+    project_dir.mkdir()
+    (project_dir / "pyproject.toml").write_text("[project]\nname = 'demo'\n", encoding="utf-8")
+    monkeypatch.setattr(pc, "CACHE_PATH", cache_path)
+
+    ctx = pc.get_project_context(project_dir, use_cache=False)
+
+    assert "python" in ctx["languages"]
+    assert not cache_path.exists()
+
+
 def test_detect_project_context_python(tmp_path):
     (tmp_path / "requirements.txt").write_text("django==3.2\npytest\n", encoding="utf-8")
     ctx = pc.detect_project_context(tmp_path)

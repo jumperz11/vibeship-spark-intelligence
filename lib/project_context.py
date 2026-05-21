@@ -187,9 +187,11 @@ def get_project_context(root: Path, use_cache: bool = True) -> Dict[str, Any]:
             cached_sig = entry.get("files") or {}
             if cached_sig == sig and isinstance(entry.get("context"), dict):
                 return entry["context"]
+    else:
+        return detect_project_context(root)
 
     context = detect_project_context(root)
-    cache = _load_cache() if use_cache else {}
+    cache = _load_cache()
     cache[str(root)] = {"files": sig, "context": context}
     _save_cache(cache)
     return context

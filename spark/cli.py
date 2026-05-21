@@ -184,7 +184,7 @@ def cmd_status(args):
 
     # Project intelligence
     try:
-        profile = load_profile(Path.cwd())
+        profile = load_profile(Path.cwd(), use_cache=False)
         score = completion_score(profile)
         print("ðŸŽ¯ Project Intelligence")
         print(f"   Domain: {profile.get('domain')}  Phase: {profile.get('phase')}")
