@@ -2199,9 +2199,6 @@ def cmd_eidos(args):
         run_full_migration, validate_migration,
         get_deferred_tracker
     )
-
-    store = get_store()
-
     # Metrics command
     if args.metrics:
         calc = get_metrics_calculator()
@@ -2302,6 +2299,8 @@ def cmd_eidos(args):
         print(f"\n  {status} Migration valid: {results['valid']}")
         print()
         return
+
+    store = get_store()
 
     # Deferred validations command
     if args.deferred:

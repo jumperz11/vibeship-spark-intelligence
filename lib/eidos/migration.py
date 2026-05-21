@@ -13,14 +13,18 @@ This module handles the data migration aspects.
 
 import json
 import shutil
+import sqlite3
 import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+from urllib.parse import quote
 from uuid import uuid4
 
 from .models import Distillation, DistillationType, Policy
 from .store import get_store
+
+_EIDOS_TABLES = ("episodes", "steps", "distillations", "policies")
 
 
 # Mapping from cognitive insight categories to distillation types
@@ -390,11 +394,31 @@ def validate_migration() -> Dict[str, Any]:
 
     Returns validation results.
     """
-    store = get_store()
-    stats = store.get_stats()
+    db_path = Path.home() / ".spark" / "eidos.db"
+    stats = {
+        "episodes": 0,
+        "steps": 0,
+        "distillations": 0,
+        "policies": 0,
+    }
+    tables_exist = False
+
+    if db_path.exists():
+        uri_path = quote(str(db_path), safe="/:")
+        with sqlite3.connect(f"file:{uri_path}?mode=ro", uri=True) as conn:
+            rows = conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            ).fetchall()
+            names = {row[0] for row in rows}
+            tables_exist = all(table in names for table in _EIDOS_TABLES)
+            if tables_exist:
+                stats = {
+                    table: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+                    for table in _EIDOS_TABLES
+                }
 
     results = {
-        "eidos_tables_exist": True,
+        "eidos_tables_exist": tables_exist,
         "distillations_count": stats["distillations"],
         "policies_count": stats["policies"],
         "episodes_count": stats["episodes"],
