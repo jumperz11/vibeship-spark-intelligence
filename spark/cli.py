@@ -1186,7 +1186,7 @@ def cmd_opportunities(args):
         row = resolve_opportunity(prefix)
         if not row:
             print(f"[SPARK] Opportunity not found for id/prefix: {prefix}")
-            return
+            raise SystemExit(1)
         oid = str(row.get("opportunity_id") or "").strip()
         action = "accept" if sub == "accept" else "dismiss"
         note = str(getattr(args, "note", "") or "").strip()
