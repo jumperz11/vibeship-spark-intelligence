@@ -383,6 +383,11 @@ class CuriosityEngine:
 
     def get_open_questions(self, limit: int = 10) -> List[KnowledgeGap]:
         """Get unfilled knowledge gaps ordered by priority."""
+        limit = 10 if limit is None else int(limit)
+        if limit < 0:
+            raise ValueError("curiosity question limit must be >= 0")
+        if limit == 0:
+            return []
         unfilled = [g for g in self.gaps.values() if not g.filled]
         unfilled.sort(key=lambda g: g.priority, reverse=True)
         return unfilled[:limit]

@@ -2048,7 +2048,10 @@ def cmd_curiosity(args):
     engine = get_curiosity_engine()
 
     if args.questions:
-        gaps = engine.get_open_questions(limit=args.limit or 10)
+        try:
+            gaps = engine.get_open_questions(limit=args.limit)
+        except ValueError as e:
+            raise SystemExit(f"[SPARK] {e}") from e
         print(f"\n{'=' * 60}")
         print(f"  Open Questions ({len(gaps)})")
         print(f"{'=' * 60}")
