@@ -2200,6 +2200,11 @@ def cmd_eidos(args):
         get_deferred_tracker
     )
 
+    list_limit = int(args.limit if args.limit is not None else 10)
+    if (args.episodes or args.distillations or args.steps) and list_limit < 0:
+        print("[SPARK] EIDOS list failed: limit must be zero or greater")
+        sys.exit(1)
+
     store = get_store()
 
     # Metrics command
@@ -2347,7 +2352,7 @@ def cmd_eidos(args):
         return
 
     if args.episodes:
-        episodes = store.get_recent_episodes(limit=args.limit or 10)
+        episodes = store.get_recent_episodes(limit=list_limit)
         print(f"\n{'=' * 60}")
         print(f"  Recent Episodes ({len(episodes)})")
         print(f"{'=' * 60}")
@@ -2370,10 +2375,10 @@ def cmd_eidos(args):
         dtype = None
         if args.type:
             dtype = DistillationType(args.type)
-            distillations = store.get_distillations_by_type(dtype, limit=args.limit or 20)
+            distillations = store.get_distillations_by_type(dtype, limit=list_limit)
         else:
             distillations = store.get_high_confidence_distillations(
-                min_confidence=0.5, limit=args.limit or 20
+                min_confidence=0.5, limit=list_limit
             )
         print(f"\n{'=' * 60}")
         print(f"  Distillations ({len(distillations)})")
@@ -2409,7 +2414,7 @@ def cmd_eidos(args):
         if episode_id:
             steps = store.get_episode_steps(episode_id)
         else:
-            steps = store.get_recent_steps(limit=args.limit or 20)
+            steps = store.get_recent_steps(limit=list_limit)
         print(f"\n{'=' * 60}")
         print(f"  Steps ({len(steps)})")
         print(f"{'=' * 60}")

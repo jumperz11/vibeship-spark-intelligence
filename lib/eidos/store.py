@@ -61,6 +61,13 @@ def _safe_sql_identifier(name: str) -> Optional[str]:
     return ident
 
 
+def _validate_limit(limit: Optional[int], default: int) -> int:
+    value = default if limit is None else int(limit)
+    if value < 0:
+        raise ValueError("limit must be zero or greater")
+    return value
+
+
 class EidosStore:
     """
     SQLite-based persistence for EIDOS intelligence primitives.
@@ -314,6 +321,9 @@ class EidosStore:
 
     def get_recent_episodes(self, limit: int = 10) -> List[Episode]:
         """Get most recent episodes."""
+        limit = _validate_limit(limit, 10)
+        if limit == 0:
+            return []
         with sqlite3.connect(self.db_path) as conn:
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
@@ -457,6 +467,9 @@ class EidosStore:
 
     def get_recent_steps(self, limit: int = 50) -> List[Step]:
         """Get most recent steps across all episodes."""
+        limit = _validate_limit(limit, 50)
+        if limit == 0:
+            return []
         with sqlite3.connect(self.db_path) as conn:
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
@@ -673,6 +686,9 @@ class EidosStore:
         limit: int = 20
     ) -> List[Distillation]:
         """Get distillations of a specific type."""
+        limit = _validate_limit(limit, 20)
+        if limit == 0:
+            return []
         with sqlite3.connect(self.db_path) as conn:
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
@@ -690,6 +706,9 @@ class EidosStore:
         limit: int = 20
     ) -> List[Distillation]:
         """Get distillations above confidence threshold."""
+        limit = _validate_limit(limit, 20)
+        if limit == 0:
+            return []
         with sqlite3.connect(self.db_path) as conn:
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
