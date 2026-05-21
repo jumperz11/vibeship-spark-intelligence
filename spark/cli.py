@@ -567,6 +567,13 @@ def cmd_logs(args):
     tail_n = getattr(args, "tail", 50)
     follow = getattr(args, "follow", False)
 
+    if tail_n < 0:
+        if use_json:
+            print(json.dumps({"ok": False, "error": "tail must be zero or greater"}, indent=2))
+        else:
+            print("  Tail must be zero or greater")
+        sys.exit(1)
+
     if not log_dir.exists():
         if use_json:
             print(json.dumps({"ok": False, "error": f"No log directory at {log_dir}"}, indent=2))
@@ -610,7 +617,9 @@ def cmd_logs(args):
                 lines = [l for l in lines if _line_after(l, cutoff)]
 
         # Tail
-        if tail_n and len(lines) > tail_n:
+        if tail_n == 0:
+            lines = []
+        elif len(lines) > tail_n:
             lines = lines[-tail_n:]
 
         if use_json:
