@@ -1220,9 +1220,20 @@ def cmd_capture(args):
         print(f"  pending_total: {stats['pending_total']}")
         print()
 
+    if args.list:
+        print(format_pending(capture_list_pending(limit=args.limit or 10)))
+
     if args.accept:
         ok = capture_accept(args.accept)
-        print("âœ“ Accepted" if ok else "âœ— Not found / not pending")
+        print("[OK] Accepted" if ok else "[MISS] Not found / not pending")
+        if not ok:
+            raise SystemExit(1)
+
+    if args.reject:
+        ok = capture_reject(args.reject)
+        print("[OK] Rejected" if ok else "[MISS] Not found / not pending")
+        if not ok:
+            raise SystemExit(1)
     return
 
 
