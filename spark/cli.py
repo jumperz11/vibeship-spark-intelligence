@@ -1396,8 +1396,20 @@ def cmd_outcome_link(args):
     outcome_id = args.outcome_id
     insight_key = args.insight_key
     chip_id = args.chip_id
-    confidence = float(args.confidence or 1.0)
+    confidence = float(args.confidence if args.confidence is not None else 1.0)
     notes = args.notes or ""
+
+    if confidence < 0.0 or confidence > 1.0:
+        print("[SPARK] Link confidence must be between 0 and 1")
+        raise SystemExit(1)
+
+    known_outcome_ids = {
+        str(outcome.get("outcome_id") or "")
+        for outcome in read_outcomes(limit=None)
+    }
+    if outcome_id not in known_outcome_ids:
+        print(f"[SPARK] Outcome not found for id: {outcome_id}")
+        raise SystemExit(1)
 
     link = link_outcome_to_insight(
         outcome_id=outcome_id,
