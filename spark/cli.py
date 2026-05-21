@@ -319,6 +319,14 @@ def _build_os_compile_snapshot(project_root: Path) -> dict:
     }
 
 
+def _fail_os_compile_project(project_root: Path, code: str, message: str, *, json_output: bool) -> None:
+    if json_output:
+        print(json.dumps({"error": {"code": code, "message": message, "path": str(project_root)}}, indent=2, sort_keys=True))
+    else:
+        print(f"spark: {message}: {project_root}", file=sys.stderr)
+    raise SystemExit(1)
+
+
 def cmd_os(args):
     """Compile safe Spark OS discovery surfaces for agents."""
     if args.os_cmd != "compile":
@@ -326,6 +334,21 @@ def cmd_os(args):
         return
 
     project_root = Path(args.project).expanduser().resolve() if args.project else Path.cwd()
+    if not project_root.exists():
+        _fail_os_compile_project(
+            project_root,
+            "project_not_found",
+            "Project path does not exist.",
+            json_output=args.json,
+        )
+    if not project_root.is_dir():
+        _fail_os_compile_project(
+            project_root,
+            "project_not_directory",
+            "Project path is not a directory.",
+            json_output=args.json,
+        )
+
     payload = _build_os_compile_snapshot(project_root)
 
     if args.json:

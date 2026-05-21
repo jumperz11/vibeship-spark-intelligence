@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 
+import pytest
+
 import spark.cli as spark_cli
 
 
@@ -57,3 +59,22 @@ def test_main_accepts_os_compile_json(monkeypatch, capsys, tmp_path):
     payload = json.loads(capsys.readouterr().out)
     assert payload["schema"] == "spark.os.compile.v1"
     assert payload["project"] == str(tmp_path)
+
+
+def test_cmd_os_compile_json_missing_project_returns_structured_error(capsys, tmp_path):
+    missing = tmp_path / "missing-project"
+
+    with pytest.raises(SystemExit) as exc:
+        spark_cli.cmd_os(
+            SimpleNamespace(os_cmd="compile", json=True, project=str(missing))
+        )
+
+    assert exc.value.code == 1
+    payload = json.loads(capsys.readouterr().out)
+    assert payload == {
+        "error": {
+            "code": "project_not_found",
+            "message": "Project path does not exist.",
+            "path": str(missing),
+        }
+    }
