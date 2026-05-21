@@ -677,7 +677,12 @@ def cmd_config(args):
 
     def _load_json(p):
         if p.exists():
-            return json.loads(p.read_text(encoding="utf-8-sig"))
+            try:
+                return json.loads(p.read_text(encoding="utf-8-sig"))
+            except json.JSONDecodeError as exc:
+                print(f"  Invalid JSON in config file: {p}")
+                print(f"  {exc.msg} at line {exc.lineno}, column {exc.colno}")
+                sys.exit(1)
         return {}
 
     def _resolve_dot(data, key):
