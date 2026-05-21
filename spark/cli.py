@@ -1115,8 +1115,11 @@ def cmd_down(args):
 
 def cmd_events(args):
     """Show recent events."""
-    limit = args.limit or 20
-    events = read_recent_events(limit)
+    limit = int(args.limit)
+    if limit < 0:
+        print("[SPARK] Events limit must be zero or greater")
+        sys.exit(1)
+    events = [] if limit == 0 else read_recent_events(limit)
     
     print(f"\nðŸ“‹ Recent Events (showing {len(events)} of {count_events()})\n")
     
