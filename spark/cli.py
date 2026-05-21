@@ -396,10 +396,19 @@ def cmd_write(args):
 def cmd_sync_context(args):
     """Sync bootstrap context to platform outputs."""
     project_dir = Path(args.project).expanduser() if args.project else None
+    min_reliability = float(args.min_reliability)
+    min_validations = int(args.min_validations)
+    if min_reliability < 0.0 or min_reliability > 1.0:
+        print("[SPARK] Min reliability must be between 0 and 1")
+        raise SystemExit(1)
+    if min_validations < 0:
+        print("[SPARK] Min validations must be zero or greater")
+        raise SystemExit(1)
+
     stats = sync_context(
         project_dir=project_dir,
-        min_reliability=args.min_reliability,
-        min_validations=args.min_validations,
+        min_reliability=min_reliability,
+        min_validations=min_validations,
         limit=args.limit,
         include_promoted=(not args.no_promoted),
         diagnose=args.diagnose,
