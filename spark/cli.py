@@ -1615,8 +1615,8 @@ def cmd_validate_ingest(args):
             print(f"     - {k}: {v}")
 
 
-def _print_project_questions(profile, limit: int = 5):
-    suggested = get_suggested_questions(profile, limit=limit)
+def _print_project_questions(profile, limit: int = 5, *, persist_questions: bool = True):
+    suggested = get_suggested_questions(profile, limit=limit, persist_questions=persist_questions)
     if not suggested:
         print("[SPARK] No unanswered questions.")
         return
@@ -1644,7 +1644,7 @@ def cmd_project_init(args):
 
 
 def cmd_project_status(args):
-    profile = load_profile(Path(args.project) if args.project else None)
+    profile = load_profile(Path(args.project) if args.project else None, use_cache=False)
     score = completion_score(profile)
     print(f"[SPARK] Project: {profile.get('project_key')}")
     print(f"   Domain: {profile.get('domain')}")
@@ -1665,9 +1665,9 @@ def cmd_project_status(args):
 
 
 def cmd_project_questions(args):
-    profile = load_profile(Path(args.project) if args.project else None)
-    ensure_questions(profile)
-    _print_project_questions(profile, args.limit)
+    profile = load_profile(Path(args.project) if args.project else None, use_cache=False)
+    ensure_questions(profile, persist=False)
+    _print_project_questions(profile, args.limit, persist_questions=False)
 
 
 def cmd_project_answer(args):

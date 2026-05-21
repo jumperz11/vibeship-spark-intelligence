@@ -141,8 +141,9 @@ def _default_profile(project_key: str, domain: str) -> Dict[str, Any]:
     }
 
 
-def _profile_path(project_key: str) -> Path:
-    PROJECT_DIR.mkdir(parents=True, exist_ok=True)
+def _profile_path(project_key: str, *, create_dir: bool = True) -> Path:
+    if create_dir:
+        PROJECT_DIR.mkdir(parents=True, exist_ok=True)
     return PROJECT_DIR / f"{project_key}.json"
 
 
@@ -184,7 +185,7 @@ def get_project_key(project_dir: Optional[Path] = None) -> str:
 
 def load_profile(project_dir: Optional[Path] = None, *, use_cache: bool = True) -> Dict[str, Any]:
     project_key = get_project_key(project_dir)
-    path = _profile_path(project_key)
+    path = _profile_path(project_key, create_dir=False)
     if not path.exists():
         domain = infer_domain(project_dir, use_cache=use_cache)
         return _default_profile(project_key, domain)
@@ -222,7 +223,7 @@ def list_profiles() -> List[Dict[str, Any]]:
     return profiles
 
 
-def ensure_questions(profile: Dict[str, Any]) -> int:
+def ensure_questions(profile: Dict[str, Any], *, persist: bool = True) -> int:
     domain = profile.get("domain") or "general"
     phase = profile.get("phase") or "discovery"
     pool = []
@@ -242,13 +243,19 @@ def ensure_questions(profile: Dict[str, Any]) -> int:
             "answered_at": None,
         })
         added += 1
-    if added:
+    if added and persist:
         save_profile(profile)
     return added
 
 
-def get_suggested_questions(profile: Dict[str, Any], limit: int = 3, include_chips: bool = True) -> List[Dict[str, Any]]:
-    ensure_questions(profile)
+def get_suggested_questions(
+    profile: Dict[str, Any],
+    limit: int = 3,
+    include_chips: bool = True,
+    *,
+    persist_questions: bool = True,
+) -> List[Dict[str, Any]]:
+    ensure_questions(profile, persist=persist_questions)
     questions = profile.get("questions") or []
     unanswered = [q for q in questions if not q.get("answered_at")]
     extra = []
