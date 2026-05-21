@@ -1670,9 +1670,30 @@ def cmd_project_questions(args):
     _print_project_questions(profile, args.limit)
 
 
+def _project_question_ids(profile, limit: int = 1000):
+    ids = {
+        str(q.get("id") or "")
+        for q in profile.get("questions") or []
+        if isinstance(q, dict) and q.get("id")
+    }
+    try:
+        suggested = get_suggested_questions(profile, limit=limit)
+    except Exception:
+        suggested = []
+    ids.update(
+        str(q.get("id") or "")
+        for q in suggested
+        if isinstance(q, dict) and q.get("id")
+    )
+    return ids
+
+
 def cmd_project_answer(args):
     profile = load_profile(Path(args.project) if args.project else None)
     ensure_questions(profile)
+    if args.id not in _project_question_ids(profile):
+        print(f"[SPARK] Project question not found for id: {args.id}")
+        raise SystemExit(1)
     entry = record_answer(profile, args.id, args.text or "")
     if not entry:
         print("[SPARK] Answer not recorded (missing id or text).")
