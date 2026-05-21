@@ -362,13 +362,17 @@ def cmd_validate(args):
 
 def cmd_learnings(args):
     """Show recent learnings."""
+    limit = int(args.limit)
+    if limit < 0:
+        print("[SPARK] Learnings limit must be zero or greater")
+        sys.exit(1)
+
     cognitive = get_cognitive_learner()
     insights = list(cognitive.insights.values())
     
     # Sort by created_at
     insights.sort(key=lambda x: x.created_at, reverse=True)
     
-    limit = args.limit or 10
     print(f"\nðŸ“š Recent Cognitive Insights (showing {min(limit, len(insights))} of {len(insights)})\n")
     
     for insight in insights[:limit]:
