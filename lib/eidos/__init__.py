@@ -56,7 +56,7 @@ from .guardrails import (
 )
 from .evidence_store import (
     EvidenceStore, Evidence, EvidenceType,
-    get_evidence_store, create_evidence_from_tool,
+    get_evidence_store, get_evidence_stats_readonly, create_evidence_from_tool,
     RETENTION_POLICY
 )
 from .escalation import (
@@ -170,6 +170,7 @@ __all__ = [
     "Evidence",
     "EvidenceType",
     "get_evidence_store",
+    "get_evidence_stats_readonly",
     "create_evidence_from_tool",
     "RETENTION_POLICY",
 

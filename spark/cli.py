@@ -2195,12 +2195,10 @@ def cmd_eidos(args):
         get_store, get_control_plane, get_distillation_engine,
         Episode, Step, Distillation, Policy,
         Phase, Outcome, DistillationType,
-        get_metrics_calculator, get_evidence_store,
+        get_metrics_calculator, get_evidence_store, get_evidence_stats_readonly,
         run_full_migration, validate_migration,
         get_deferred_tracker
     )
-
-    store = get_store()
 
     # Metrics command
     if args.metrics:
@@ -2239,8 +2237,7 @@ def cmd_eidos(args):
 
     # Evidence command
     if args.evidence:
-        ev_store = get_evidence_store()
-        ev_stats = ev_store.get_stats()
+        ev_stats = get_evidence_stats_readonly()
 
         print(f"\n{'=' * 60}")
         print(f"  EIDOS Evidence Store")
@@ -2256,6 +2253,8 @@ def cmd_eidos(args):
                 print(f"    {t}: {data['count']} ({data['bytes'] / 1024:.1f} KB)")
         print()
         return
+
+    store = get_store()
 
     # Migrate command
     if args.migrate:

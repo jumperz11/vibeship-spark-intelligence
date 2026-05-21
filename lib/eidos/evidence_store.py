@@ -31,6 +31,65 @@ from typing import Any, Dict, List, Optional
 _SQL_IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
+def default_evidence_path() -> Path:
+    """Return the default evidence database path without creating it."""
+    return Path.home() / ".spark" / "evidence.db"
+
+
+def _empty_stats(db_path: str) -> Dict[str, Any]:
+    return {
+        "total_items": 0,
+        "total_bytes": 0,
+        "by_type": {},
+        "expiring_in_24h": 0,
+        "permanent": 0,
+        "db_path": db_path,
+    }
+
+
+def _collect_stats(conn: sqlite3.Connection, db_path: str) -> Dict[str, Any]:
+    total = conn.execute("SELECT COUNT(*) FROM evidence").fetchone()[0]
+    total_bytes = conn.execute(
+        "SELECT COALESCE(SUM(byte_size), 0) FROM evidence"
+    ).fetchone()[0]
+
+    by_type = {}
+    for row in conn.execute(
+        "SELECT type, COUNT(*), SUM(byte_size) FROM evidence GROUP BY type"
+    ):
+        by_type[row[0]] = {"count": row[1], "bytes": row[2] or 0}
+
+    expiring_soon = conn.execute("""
+        SELECT COUNT(*) FROM evidence
+        WHERE expires_at IS NOT NULL
+        AND expires_at < ?
+    """, (time.time() + 24 * 3600,)).fetchone()[0]
+
+    permanent = conn.execute(
+        "SELECT COUNT(*) FROM evidence WHERE expires_at IS NULL"
+    ).fetchone()[0]
+
+    return {
+        "total_items": total,
+        "total_bytes": total_bytes,
+        "by_type": by_type,
+        "expiring_in_24h": expiring_soon,
+        "permanent": permanent,
+        "db_path": db_path,
+    }
+
+
+def get_evidence_stats_readonly(db_path: Optional[str] = None) -> Dict[str, Any]:
+    """Read evidence stats without creating the default evidence store."""
+    path = Path(db_path) if db_path else default_evidence_path()
+    db_path_str = str(path)
+    if not path.exists():
+        return _empty_stats(db_path_str)
+
+    with sqlite3.connect(f"file:{db_path_str}?mode=ro", uri=True) as conn:
+        return _collect_stats(conn, db_path_str)
+
+
 class EvidenceType(Enum):
     """Types of evidence that can be stored."""
     TOOL_OUTPUT = "tool_output"       # stdout/stderr from tool (72h)
@@ -149,9 +208,9 @@ class EvidenceStore:
 
     def __init__(self, db_path: Optional[str] = None):
         if db_path is None:
-            spark_dir = Path.home() / ".spark"
+            spark_dir = default_evidence_path().parent
             spark_dir.mkdir(exist_ok=True)
-            db_path = str(spark_dir / "evidence.db")
+            db_path = str(default_evidence_path())
 
         self.db_path = db_path
         self._init_db()
@@ -436,35 +495,7 @@ class EvidenceStore:
     def get_stats(self) -> Dict[str, Any]:
         """Get storage statistics."""
         with sqlite3.connect(self.db_path) as conn:
-            total = conn.execute("SELECT COUNT(*) FROM evidence").fetchone()[0]
-            total_bytes = conn.execute(
-                "SELECT COALESCE(SUM(byte_size), 0) FROM evidence"
-            ).fetchone()[0]
-
-            by_type = {}
-            for row in conn.execute(
-                "SELECT type, COUNT(*), SUM(byte_size) FROM evidence GROUP BY type"
-            ):
-                by_type[row[0]] = {"count": row[1], "bytes": row[2] or 0}
-
-            expiring_soon = conn.execute("""
-                SELECT COUNT(*) FROM evidence
-                WHERE expires_at IS NOT NULL
-                AND expires_at < ?
-            """, (time.time() + 24 * 3600,)).fetchone()[0]
-
-            permanent = conn.execute(
-                "SELECT COUNT(*) FROM evidence WHERE expires_at IS NULL"
-            ).fetchone()[0]
-
-            return {
-                "total_items": total,
-                "total_bytes": total_bytes,
-                "by_type": by_type,
-                "expiring_in_24h": expiring_soon,
-                "permanent": permanent,
-                "db_path": self.db_path,
-            }
+            return _collect_stats(conn, self.db_path)
 
 
 # Convenience function to create evidence from tool output
