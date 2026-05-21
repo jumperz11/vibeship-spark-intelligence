@@ -145,7 +145,7 @@ def cmd_status(args):
     # Cognitive learner stats
     cognitive = get_cognitive_learner()
     cognitive_stats = cognitive.get_stats()
-    print("ðŸ“š Cognitive Insights")
+    print("[INFO] Cognitive Insights")
     print(f"   Total: {cognitive_stats['total_insights']}")
     print(f"   Avg Reliability: {cognitive_stats['avg_reliability']:.0%}")
     print(f"   Promoted: {cognitive_stats['promoted_count']}")
@@ -157,8 +157,8 @@ def cmd_status(args):
     # Mind bridge stats
     bridge = get_mind_bridge()
     bridge_stats = bridge.get_stats()
-    print("ðŸ§  Mind Bridge")
-    print(f"   Mind Available: {'âœ“ Yes' if bridge_stats['mind_available'] else 'âœ— No'}")
+    print("[INFO] Mind Bridge")
+    print(f"   Mind Available: {'[OK] Yes' if bridge_stats['mind_available'] else '[FAIL] No'}")
     print(f"   Synced to Mind: {bridge_stats['synced_count']}")
     print(f"   Offline Queue: {bridge_stats['offline_queue_size']}")
     print(f"   Last Sync: {bridge_stats['last_sync'] or 'Never'}")
@@ -166,7 +166,7 @@ def cmd_status(args):
     
     # Queue stats
     queue_stats = get_queue_stats()
-    print("ðŸ“‹ Event Queue")
+    print("[INFO] Event Queue")
     print(f"   Events: {queue_stats['event_count']}")
     print(f"   Size: {queue_stats['size_mb']} MB")
     print(f"   Needs Rotation: {'Yes' if queue_stats['needs_rotation'] else 'No'}")
@@ -184,7 +184,7 @@ def cmd_status(args):
     try:
         profile = load_profile(Path.cwd())
         score = completion_score(profile)
-        print("ðŸŽ¯ Project Intelligence")
+        print("[INFO] Project Intelligence")
         print(f"   Domain: {profile.get('domain')}  Phase: {profile.get('phase')}")
         print(f"   Completion Score: {score['score']}/100")
         print(f"   Done: {profile.get('done') or 'not set'}")
@@ -194,7 +194,7 @@ def cmd_status(args):
 
     # Worker heartbeat
     hb_age = bridge_heartbeat_age_s()
-    print("Ã¢Å¡â„¢ Workers")
+    print("[INFO] Workers")
     if hb_age is None:
         print("   bridge_worker: Unknown (no heartbeat)")
     else:
@@ -208,14 +208,14 @@ def cmd_status(args):
     last_stats = vstate.get("last_stats") or {}
     if last_ts:
         age_s = max(0, int(time.time() - float(last_ts)))
-        print("âœ… Validation Loop")
+        print("[OK] Validation Loop")
         print(f"   Last Run: {age_s}s ago")
         print(
             f"   Last Stats: +{last_stats.get('validated', 0)} / -{last_stats.get('contradicted', 0)} "
             f"(surprises {last_stats.get('surprises', 0)})"
         )
     else:
-        print("âœ… Validation Loop")
+        print("[OK] Validation Loop")
         print("   Last Run: Never")
     print()
 
@@ -226,7 +226,7 @@ def cmd_status(args):
     pkpis = pstate.get("kpis") or {}
     if plast_ts:
         age_s = max(0, int(time.time() - float(plast_ts)))
-        print("ðŸ§­ Prediction Loop")
+        print("[INFO] Prediction Loop")
         print(f"   Last Run: {age_s}s ago")
         print(
             f"   Last Stats: preds {plast_stats.get('predictions', 0)}, "
@@ -243,14 +243,14 @@ def cmd_status(args):
                 f"validated/100 {pkpis.get('validated_per_100_predictions', 0):.1f}"
             )
     else:
-        print("ðŸ§­ Prediction Loop")
+        print("[INFO] Prediction Loop")
         print("   Last Run: Never")
     print()
     
     # Markdown writer stats
     writer = get_markdown_writer()
     writer_stats = writer.get_stats()
-    print("ðŸ“ Markdown Output")
+    print("[INFO] Markdown Output")
     print(f"   Directory: {writer_stats['learnings_dir']}")
     print(f"   Learnings Written: {writer_stats['learnings_count']}")
     print(f"   Errors Written: {writer_stats['errors_count']}")
@@ -259,7 +259,7 @@ def cmd_status(args):
     # Promoter stats
     promoter = get_promoter()
     promo_stats = promoter.get_promotion_status()
-    print("ðŸ“¤ Promotions")
+    print("[INFO] Promotions")
     print(f"   Ready for Promotion: {promo_stats['ready_for_promotion']}")
     print(f"   Already Promoted: {promo_stats['promoted_count']}")
     if promo_stats['by_target']:
@@ -271,18 +271,18 @@ def cmd_status(args):
     # Aha tracker stats
     aha = get_aha_tracker()
     aha_stats = aha.get_stats()
-    print("ðŸ’¡ Surprises (Aha Moments)")
+    print("[INFO] Surprises (Aha Moments)")
     print(f"   Total Captured: {aha_stats['total_captured']}")
     print(f"   Unexpected Successes: {aha_stats['unexpected_successes']}")
     print(f"   Unexpected Failures: {aha_stats['unexpected_failures']}")
     print(f"   Lessons Extracted: {aha_stats['lessons_extracted']}")
     if aha_stats['pending_surface'] > 0:
-        print(f"   âš ï¸  Pending to Show: {aha_stats['pending_surface']}")
+        print(f"   [WARN] Pending to Show: {aha_stats['pending_surface']}")
     print()
     
     # Voice/personality stats
     voice_stats = voice.get_stats()
-    print("ðŸŽ­ Personality")
+    print("[INFO] Personality")
     print(f"   Age: {voice_stats['age_days']} days")
     print(f"   Interactions: {voice_stats['interactions']}")
     print(f"   Opinions Formed: {voice_stats['opinions_formed']}")
@@ -434,40 +434,40 @@ def cmd_decay(args):
 
 def cmd_health(args):
     """Health check."""
-    print("\nðŸ¥ Health Check\n")
+    print("\nHealth Check\n")
     
     # Check cognitive learner
     try:
         cognitive = get_cognitive_learner()
-        print("âœ“ Cognitive Learner: OK")
+        print("[OK] Cognitive Learner: OK")
     except Exception as e:
-        print(f"âœ— Cognitive Learner: {e}")
+        print(f"[FAIL] Cognitive Learner: {e}")
     
     # Check Mind connection
     bridge = get_mind_bridge()
     if bridge._check_mind_health():
-        print("âœ“ Mind API: OK")
+        print("[OK] Mind API: OK")
     else:
-        print("âœ— Mind API: Not available (will queue offline)")
+        print("[FAIL] Mind API: Not available (will queue offline)")
     
     # Check queue
     try:
         stats = get_queue_stats()
-        print(f"âœ“ Event Queue: OK ({stats['event_count']} events)")
+        print(f"[OK] Event Queue: OK ({stats['event_count']} events)")
     except Exception as e:
-        print(f"âœ— Event Queue: {e}")
+        print(f"[FAIL] Event Queue: {e}")
     
     # Check bridge worker heartbeat
     hb_age = bridge_heartbeat_age_s()
     if hb_age is None:
-        print("Ã¢Å¡Â  bridge_worker: No heartbeat (start bridge_worker)")
+        print("[WARN] bridge_worker: No heartbeat (start bridge_worker)")
     else:
-        print(f"Ã¢Å“â€œ bridge_worker: heartbeat {int(hb_age)}s ago")
+        print(f"[OK] bridge_worker: heartbeat {int(hb_age)}s ago")
 
     # Check learnings dir
     writer = get_markdown_writer()
     if writer.learnings_dir.exists():
-        print(f"âœ“ Learnings Dir: OK ({writer.learnings_dir})")
+        print(f"[OK] Learnings Dir: OK ({writer.learnings_dir})")
     else:
         print(f"? Learnings Dir: Will be created on first write")
     
