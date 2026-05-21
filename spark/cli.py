@@ -2200,6 +2200,30 @@ def cmd_eidos(args):
         get_deferred_tracker
     )
 
+    def print_migration_results(results):
+        print(f"  Insights migrated: {results['insights']['insights_migrated']}")
+        print(f"  Insights skipped:  {results['insights']['insights_skipped']}")
+        print(f"  Patterns archived: {results['patterns_archived']}")
+        print(f"  Policies created:  {results['policies_created']}")
+
+        if results['insights']['errors']:
+            print(f"\n  Errors:")
+            for err in results['insights']['errors'][:5]:
+                print(f"    - {err}")
+
+        print(f"\n  Duration: {results['duration_seconds']:.1f}s")
+        print()
+
+    if args.migrate and args.dry_run:
+        print(f"\n{'=' * 60}")
+        print(f"  EIDOS Migration")
+        print(f"{'=' * 60}")
+        print("\n  [DRY RUN] No changes will be made.\n")
+
+        results = run_full_migration(dry_run=True)
+        print_migration_results(results)
+        return
+
     store = get_store()
 
     # Metrics command
@@ -2268,19 +2292,7 @@ def cmd_eidos(args):
             print("\n  [DRY RUN] No changes will be made.\n")
 
         results = run_full_migration(dry_run=dry_run)
-
-        print(f"  Insights migrated: {results['insights']['insights_migrated']}")
-        print(f"  Insights skipped:  {results['insights']['insights_skipped']}")
-        print(f"  Patterns archived: {results['patterns_archived']}")
-        print(f"  Policies created:  {results['policies_created']}")
-
-        if results['insights']['errors']:
-            print(f"\n  Errors:")
-            for err in results['insights']['errors'][:5]:
-                print(f"    - {err}")
-
-        print(f"\n  Duration: {results['duration_seconds']:.1f}s")
-        print()
+        print_migration_results(results)
         return
 
     # Validate migration command
