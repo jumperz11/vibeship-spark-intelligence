@@ -39,7 +39,8 @@ class ResolvedSection:
 def _read_json(path: Path) -> Dict[str, Any]:
     try:
         if path.exists():
-            return json.loads(path.read_text(encoding="utf-8-sig"))
+            data = json.loads(path.read_text(encoding="utf-8-sig"))
+            return data if isinstance(data, dict) else {}
     except (json.JSONDecodeError, OSError):
         pass
     return {}

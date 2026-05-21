@@ -677,7 +677,11 @@ def cmd_config(args):
 
     def _load_json(p):
         if p.exists():
-            return json.loads(p.read_text(encoding="utf-8-sig"))
+            data = json.loads(p.read_text(encoding="utf-8-sig"))
+            if not isinstance(data, dict):
+                print(f"  Config file must contain a JSON object: {p}")
+                sys.exit(1)
+            return data
         return {}
 
     def _resolve_dot(data, key):
