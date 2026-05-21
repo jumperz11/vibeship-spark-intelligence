@@ -395,6 +395,12 @@ def auto_link_outcomes(
     """
     from lib.cognitive_learner import get_cognitive_learner
 
+    limit = int(limit)
+    if limit < 0:
+        raise ValueError("limit must be zero or greater")
+    if limit == 0:
+        return {"processed": 0, "linked": 0, "skipped": 0, "matches": []}
+
     unlinked = get_unlinked_outcomes(limit=limit)
     if not unlinked:
         return {"processed": 0, "linked": 0, "skipped": 0, "matches": []}

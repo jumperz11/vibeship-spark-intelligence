@@ -1502,7 +1502,8 @@ def cmd_outcome_links(args):
 def cmd_auto_link(args):
     """Auto-link unlinked outcomes to matching insights."""
     min_sim = float(getattr(args, 'min_similarity', 0.25) or 0.25)
-    limit = int(getattr(args, 'limit', 50) or 50)
+    raw_limit = getattr(args, 'limit', 50)
+    limit = int(raw_limit if raw_limit is not None else 50)
     dry_run = getattr(args, 'dry_run', False)
     preview = getattr(args, 'preview', False)
 
@@ -1517,7 +1518,11 @@ def cmd_auto_link(args):
             print(f"         -> {c['insight_preview'][:50]}...")
         return
 
-    stats = auto_link_outcomes(min_similarity=min_sim, limit=limit, dry_run=dry_run)
+    try:
+        stats = auto_link_outcomes(min_similarity=min_sim, limit=limit, dry_run=dry_run)
+    except ValueError as exc:
+        print(f"[SPARK] Auto-link failed: {exc}")
+        raise SystemExit(1)
 
     mode = "DRY RUN" if dry_run else "APPLIED"
     print(f"[SPARK] Auto-Link Outcomes ({mode})")
