@@ -1450,8 +1450,13 @@ def cmd_outcome_stats(args):
 
 def cmd_outcome_validate(args):
     """Run outcome-based validation on insights."""
-    limit = int(args.limit or 100)
-    stats = process_outcome_validation(limit=limit)
+    raw_limit = getattr(args, "limit", 100)
+    limit = int(raw_limit if raw_limit is not None else 100)
+    try:
+        stats = process_outcome_validation(limit=limit)
+    except ValueError as exc:
+        print(f"[SPARK] Outcome validation failed: {exc}")
+        raise SystemExit(1)
 
     print("[SPARK] Outcome Validation")
     print(f"   Processed: {stats['processed']}")

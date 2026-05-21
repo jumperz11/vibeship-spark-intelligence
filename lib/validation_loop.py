@@ -310,6 +310,12 @@ def process_outcome_validation(limit: int = 100) -> Dict[str, int]:
     This is different from process_validation_events which uses prompt analysis.
     This function uses explicit outcome -> insight links to validate.
     """
+    limit = int(limit)
+    if limit < 0:
+        raise ValueError("limit must be zero or greater")
+    if limit == 0:
+        return {"processed": 0, "validated": 0, "contradicted": 0, "surprises": 0}
+
     cog = get_cognitive_learner()
     links = get_outcome_links(limit=limit)
 
