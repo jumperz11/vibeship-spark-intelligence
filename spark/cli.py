@@ -1875,12 +1875,26 @@ def cmd_personality_evolution(args):
         return
 
     if args.evolution_cmd == "apply":
-        if args.signals:
-            signals = json.loads(args.signals)
-        elif args.signals_file:
-            signals = json.loads(Path(args.signals_file).expanduser().read_text(encoding="utf-8"))
-        else:
-            raise SystemExit("Missing --signals or --signals-file")
+        try:
+            if args.signals:
+                signals = json.loads(args.signals)
+            elif args.signals_file:
+                signals_path = Path(args.signals_file).expanduser()
+                signals = json.loads(signals_path.read_text(encoding="utf-8"))
+            else:
+                print("[SPARK] Missing --signals or --signals-file")
+                raise SystemExit(1)
+        except FileNotFoundError:
+            print("[SPARK] Signals file not found")
+            raise SystemExit(1)
+        except json.JSONDecodeError:
+            print("[SPARK] Signals payload must be valid JSON")
+            raise SystemExit(1)
+
+        if not isinstance(signals, dict):
+            print("[SPARK] Signals payload must be a JSON object")
+            raise SystemExit(1)
+
         result = evolver.ingest_signals(signals, persist=True)
         print(json.dumps(result, indent=2))
         return
