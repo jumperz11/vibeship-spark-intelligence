@@ -2189,6 +2189,11 @@ def cmd_contradictions(args):
     print()
 
 
+def _eidos_store_exists() -> bool:
+    """Check for the default EIDOS store without initializing it."""
+    return (Path.home() / ".spark" / "eidos.db").exists()
+
+
 def cmd_eidos(args):
     """EIDOS - Self-evolving intelligence system."""
     from lib.eidos import (
@@ -2199,8 +2204,6 @@ def cmd_eidos(args):
         run_full_migration, validate_migration,
         get_deferred_tracker
     )
-
-    store = get_store()
 
     # Metrics command
     if args.metrics:
@@ -2305,6 +2308,7 @@ def cmd_eidos(args):
 
     # Deferred validations command
     if args.deferred:
+        store = get_store()
         tracker = get_deferred_tracker()
         stats = tracker.get_stats()
 
@@ -2332,6 +2336,7 @@ def cmd_eidos(args):
         return
 
     if args.stats:
+        store = get_store()
         stats = store.get_stats()
         print(f"\n{'=' * 60}")
         print(f"  EIDOS Intelligence Store")
@@ -2347,7 +2352,8 @@ def cmd_eidos(args):
         return
 
     if args.episodes:
-        episodes = store.get_recent_episodes(limit=args.limit or 10)
+        store = get_store() if _eidos_store_exists() else None
+        episodes = store.get_recent_episodes(limit=args.limit or 10) if store else []
         print(f"\n{'=' * 60}")
         print(f"  Recent Episodes ({len(episodes)})")
         print(f"{'=' * 60}")
@@ -2367,8 +2373,11 @@ def cmd_eidos(args):
         return
 
     if args.distillations:
+        store = get_store() if _eidos_store_exists() else None
         dtype = None
-        if args.type:
+        if not store:
+            distillations = []
+        elif args.type:
             dtype = DistillationType(args.type)
             distillations = store.get_distillations_by_type(dtype, limit=args.limit or 20)
         else:
@@ -2394,7 +2403,8 @@ def cmd_eidos(args):
         return
 
     if args.policies:
-        policies = store.get_all_policies()
+        store = get_store() if _eidos_store_exists() else None
+        policies = store.get_all_policies() if store else []
         print(f"\n{'=' * 60}")
         print(f"  Policies ({len(policies)})")
         print(f"{'=' * 60}")
@@ -2404,9 +2414,12 @@ def cmd_eidos(args):
         print()
         return
 
-    if args.steps:
+    if args.steps or args.episode:
+        store = get_store() if _eidos_store_exists() else None
         episode_id = args.episode
-        if episode_id:
+        if not store:
+            steps = []
+        elif episode_id:
             steps = store.get_episode_steps(episode_id)
         else:
             steps = store.get_recent_steps(limit=args.limit or 20)
@@ -2429,6 +2442,7 @@ def cmd_eidos(args):
         return
 
     # Default: show overview
+    store = get_store()
     stats = store.get_stats()
     print(f"\n{'=' * 60}")
     print(f"  EIDOS: Self-Evolving Intelligence")
