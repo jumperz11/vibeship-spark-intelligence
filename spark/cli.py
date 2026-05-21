@@ -1517,7 +1517,11 @@ def cmd_auto_link(args):
             print(f"         -> {c['insight_preview'][:50]}...")
         return
 
-    stats = auto_link_outcomes(min_similarity=min_sim, limit=limit, dry_run=dry_run)
+    try:
+        stats = auto_link_outcomes(min_similarity=min_sim, limit=limit, dry_run=dry_run)
+    except ValueError as exc:
+        print(f"[SPARK] Auto-link failed: {exc}")
+        raise SystemExit(1)
 
     mode = "DRY RUN" if dry_run else "APPLIED"
     print(f"[SPARK] Auto-Link Outcomes ({mode})")

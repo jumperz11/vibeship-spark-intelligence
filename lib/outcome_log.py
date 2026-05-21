@@ -395,6 +395,10 @@ def auto_link_outcomes(
     """
     from lib.cognitive_learner import get_cognitive_learner
 
+    min_similarity = float(min_similarity)
+    if not 0.0 <= min_similarity <= 1.0:
+        raise ValueError("min_similarity must be between 0 and 1")
+
     unlinked = get_unlinked_outcomes(limit=limit)
     if not unlinked:
         return {"processed": 0, "linked": 0, "skipped": 0, "matches": []}
