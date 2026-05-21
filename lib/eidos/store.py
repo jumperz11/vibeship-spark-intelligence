@@ -1322,5 +1322,9 @@ def get_store(db_path: Optional[str] = None) -> EidosStore:
 
 def purge_telemetry_distillations(dry_run: bool = False, max_preview: int = 20) -> Dict[str, Any]:
     """Purge telemetry/primitive distillations from the EIDOS store."""
+    if dry_run and _store is None:
+        default_db = Path.home() / ".spark" / "eidos.db"
+        if not default_db.exists():
+            return {"scanned": 0, "removed": 0, "preview": [], "dry_run": dry_run}
     store = get_store()
     return store.purge_telemetry_distillations(dry_run=dry_run, max_preview=max_preview)
