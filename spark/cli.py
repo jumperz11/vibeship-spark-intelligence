@@ -38,7 +38,7 @@ from lib.mind_bridge import get_mind_bridge, sync_all_to_mind
 from lib.markdown_writer import get_markdown_writer, write_all_learnings
 from lib.promoter import get_promoter, check_and_promote
 from lib.queue import get_queue_stats, read_recent_events, count_events
-from lib.aha_tracker import get_aha_tracker
+from lib.aha_tracker import AhaMoment, get_aha_tracker
 from lib.spark_voice import get_spark_voice
 from lib.growth_tracker import get_growth_tracker
 from lib.context_sync import sync_context
@@ -1803,7 +1803,10 @@ def cmd_surprises(args):
     print(f"\nðŸ’¡ Recent Surprises (showing {len(surprises)})\n")
     
     for s in surprises:
-        print(s.format_visible())
+        if isinstance(s, dict):
+            print(AhaMoment(**s).format_visible())
+        else:
+            print(s.format_visible())
         print()
     
     if not surprises:
