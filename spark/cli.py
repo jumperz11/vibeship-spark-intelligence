@@ -1267,6 +1267,10 @@ def cmd_outcome(args):
     link_keys = []
     if args.link_key:
         link_keys.extend([k for k in args.link_key if k])
+    link_window_mins = float(args.link_window_mins if args.link_window_mins is not None else 30.0)
+    if link_window_mins < 0:
+        print("[SPARK] Auto-link window must be zero or greater")
+        raise SystemExit(1)
     link_count = int(args.link_count or 0)
     if args.link_latest:
         link_count = max(link_count, 1)
@@ -1288,10 +1292,12 @@ def cmd_outcome(args):
                 sid = infer_latest_session_id()
                 if sid:
                     row["session_id"] = sid
-            window_s = float(args.link_window_mins or 30) * 60
+            window_s = link_window_mins * 60
             now_ts = float(args.time or 0) or None
-            exposures = read_exposures_within(max_age_s=window_s, now=now_ts, limit=200)
-            if not exposures:
+            exposures = []
+            if window_s > 0:
+                exposures = read_exposures_within(max_age_s=window_s, now=now_ts, limit=200)
+            if not exposures and window_s > 0:
                 last = read_last_exposure()
                 if last:
                     exposures = [last]
