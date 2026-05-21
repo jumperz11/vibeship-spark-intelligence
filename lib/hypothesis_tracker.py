@@ -275,18 +275,18 @@ class HypothesisTracker:
 
         return prediction
 
-    def record_outcome(self, hypothesis_id: str, prediction_index: int, correct: bool, notes: str = ""):
+    def record_outcome(self, hypothesis_id: str, prediction_index: int, correct: bool, notes: str = "") -> bool:
         """
         Record the outcome of a prediction.
 
         This is the validation step that makes the system learn.
         """
         if hypothesis_id not in self.hypotheses:
-            return
+            return False
 
         hypothesis = self.hypotheses[hypothesis_id]
         if prediction_index < 0 or prediction_index >= len(hypothesis.predictions):
-            return
+            return False
 
         prediction = hypothesis.predictions[prediction_index]
         prediction.outcome = correct
@@ -296,6 +296,7 @@ class HypothesisTracker:
         # Update hypothesis state based on accuracy
         self._update_hypothesis_state(hypothesis)
         self._save_hypotheses()
+        return True
 
     def _update_hypothesis_state(self, hypothesis: Hypothesis):
         """Update hypothesis state based on prediction outcomes."""

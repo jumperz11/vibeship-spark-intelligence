@@ -2120,10 +2120,17 @@ def cmd_hypotheses(args):
         parts = args.outcome.split(":")
         if len(parts) != 2:
             print("[SPARK] Invalid format. Use: --outcome <hypothesis_id>:<prediction_index>")
-            return
-        h_id, idx = parts[0], int(parts[1])
+            raise SystemExit(1)
+        h_id = parts[0]
+        try:
+            idx = int(parts[1])
+        except ValueError:
+            print("[SPARK] Invalid prediction index. Use an integer index.")
+            raise SystemExit(1)
         correct = args.correct
-        tracker.record_outcome(h_id, idx, correct, args.notes or "")
+        if not tracker.record_outcome(h_id, idx, correct, args.notes or ""):
+            print(f"[SPARK] Hypothesis prediction not found: {args.outcome}")
+            raise SystemExit(1)
         print(f"[SPARK] Outcome recorded: {'correct' if correct else 'incorrect'}")
         return
 
