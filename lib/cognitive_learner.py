@@ -1969,7 +1969,7 @@ class CognitiveLearner:
             del self.insights[key]
 
         if to_delete:
-            self._save_insights()
+            self._save_insights(drop_keys=set(to_delete))
         return len(to_delete)
 
     def get_prune_candidates(
