@@ -416,19 +416,32 @@ def cmd_sync_context(args):
 
 def cmd_decay(args):
     """Preview or apply decay-based pruning."""
+    max_age_days = float(args.max_age_days)
+    min_effective = float(args.min_effective)
+    limit = int(args.limit)
+    if max_age_days < 0:
+        print("[SPARK] Max age days must be zero or greater")
+        raise SystemExit(1)
+    if min_effective < 0.0 or min_effective > 1.0:
+        print("[SPARK] Min effective reliability must be between 0 and 1")
+        raise SystemExit(1)
+    if limit < 0:
+        print("[SPARK] Decay limit must be zero or greater")
+        raise SystemExit(1)
+
     cognitive = get_cognitive_learner()
     if args.apply:
-        pruned = cognitive.prune_stale(max_age_days=args.max_age_days, min_effective=args.min_effective)
+        pruned = cognitive.prune_stale(max_age_days=max_age_days, min_effective=min_effective)
         print(f"[SPARK] Pruned {pruned} stale insights")
         return
 
     candidates = cognitive.get_prune_candidates(
-        max_age_days=args.max_age_days,
-        min_effective=args.min_effective,
-        limit=args.limit,
+        max_age_days=max_age_days,
+        min_effective=min_effective,
+        limit=limit,
     )
     print("[SPARK] Decay dry-run")
-    print(f"  candidates: {len(candidates)} (showing up to {args.limit})")
+    print(f"  candidates: {len(candidates)} (showing up to {limit})")
     for c in candidates:
         print(f"- [{c['category']}] {c['insight']}")
         print(f"  age={c['age_days']}d effective={c['effective_reliability']} raw={c['reliability']} v={c['validations']} x={c['contradictions']}")
