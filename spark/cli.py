@@ -566,6 +566,18 @@ def cmd_logs(args):
     service = getattr(args, "service", None)
     tail_n = getattr(args, "tail", 50)
     follow = getattr(args, "follow", False)
+    since = getattr(args, "since", None)
+    cutoff = None
+
+    if since:
+        cutoff = _parse_since(since)
+        if cutoff is None:
+            msg = "since must use a relative time like 30m, 1h, or 2d"
+            if use_json:
+                print(json.dumps({"ok": False, "error": msg}, indent=2))
+            else:
+                print(f"  {msg}")
+            sys.exit(1)
 
     if not log_dir.exists():
         if use_json:
@@ -603,11 +615,8 @@ def cmd_logs(args):
             continue
 
         # Apply --since filter
-        since = getattr(args, "since", None)
-        if since:
-            cutoff = _parse_since(since)
-            if cutoff:
-                lines = [l for l in lines if _line_after(l, cutoff)]
+        if cutoff is not None:
+            lines = [l for l in lines if _line_after(l, cutoff)]
 
         # Tail
         if tail_n and len(lines) > tail_n:
