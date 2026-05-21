@@ -435,7 +435,7 @@ def generate_active_context(query: Optional[str] = None) -> str:
     growth = get_growth_moments()
     project_profile = None
     try:
-        project_profile = load_profile(Path.cwd())
+        project_profile = load_profile(Path.cwd(), use_cache=False)
     except Exception:
         project_profile = None
     advisor_block = ""
@@ -533,7 +533,7 @@ def generate_active_context(query: Optional[str] = None) -> str:
             lines.append(f"- Transfer: {t.get('text') or t}")
         lines.append("")
 
-        questions = get_suggested_questions(project_profile, limit=3)
+        questions = get_suggested_questions(project_profile, limit=3, persist_questions=False)
         if questions:
             lines.append("## Project Questions")
             for q in questions:
