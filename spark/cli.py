@@ -680,6 +680,15 @@ def cmd_config(args):
             return json.loads(p.read_text(encoding="utf-8-sig"))
         return {}
 
+    def _normalize_dot_key(key):
+        """Validate and return a config dot-path before reading or mutating config."""
+        key = str(key or "")
+        parts = key.split(".")
+        if not key or any(not part or part.strip() != part for part in parts):
+            print("  Config key must be a non-empty dot path without blank segments")
+            sys.exit(1)
+        return key
+
     def _resolve_dot(data, key):
         """Resolve dot-path like 'advisor.max_emit' -> nested value."""
         parts = key.split(".")
@@ -718,7 +727,7 @@ def cmd_config(args):
     sub = getattr(args, "config_cmd", None)
 
     if sub == "get":
-        key = args.key
+        key = _normalize_dot_key(args.key)
         runtime = _load_json(runtime_path)
         val, found = _resolve_dot(runtime, key)
         if not found:
@@ -734,7 +743,7 @@ def cmd_config(args):
             print(val)
 
     elif sub == "set":
-        key = args.key
+        key = _normalize_dot_key(args.key)
         raw = args.value
         # Auto-parse types
         try:
@@ -754,7 +763,7 @@ def cmd_config(args):
         print(f"  Saved to {runtime_path}")
 
     elif sub == "unset":
-        key = args.key
+        key = _normalize_dot_key(args.key)
         runtime = _load_json(runtime_path)
         if not _del_dot(runtime, key):
             print(f"  Key not found in runtime config: {key}")
