@@ -68,7 +68,14 @@ def test_read_and_link_limits_support_none(tmp_path, monkeypatch):
     assert len(outcome_log.read_outcomes(limit=None)) == 25
     assert len(outcome_log.read_outcomes(limit=10)) == 10
     assert len(outcome_log.get_outcome_links(limit=None)) == 12
+    assert outcome_log.get_outcome_links(limit=0) == []
     assert len(outcome_log.get_outcome_links(limit=5)) == 5
+    try:
+        outcome_log.get_outcome_links(limit=-1)
+    except ValueError as exc:
+        assert str(exc) == "limit must be zero or greater"
+    else:
+        raise AssertionError("negative link limit should fail")
 
 
 def test_append_outcome_lock_prevents_rotate_append_loss(tmp_path, monkeypatch):

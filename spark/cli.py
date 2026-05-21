@@ -1481,9 +1481,14 @@ def cmd_outcome_links(args):
     """List outcome-insight links."""
     insight_key = args.insight_key if hasattr(args, 'insight_key') else None
     chip_id = args.chip_id if hasattr(args, 'chip_id') else None
-    limit = int(args.limit or 50)
+    raw_limit = getattr(args, "limit", 50)
+    limit = int(raw_limit if raw_limit is not None else 50)
 
-    links = get_outcome_links(insight_key=insight_key, chip_id=chip_id, limit=limit)
+    try:
+        links = get_outcome_links(insight_key=insight_key, chip_id=chip_id, limit=limit)
+    except ValueError as exc:
+        print(f"[SPARK] Outcome links failed: {exc}")
+        sys.exit(1)
 
     if not links:
         print("[SPARK] No links found.")

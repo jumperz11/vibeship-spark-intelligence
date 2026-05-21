@@ -200,8 +200,13 @@ def get_outcome_links(
             except Exception:
                 pass
 
-    if limit is None or limit <= 0:
+    if limit is None:
         return links
+    limit = int(limit)
+    if limit < 0:
+        raise ValueError("limit must be zero or greater")
+    if limit == 0:
+        return []
     return links[-limit:]
 
 
