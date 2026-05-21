@@ -1379,8 +1379,17 @@ def cmd_advice_feedback(args):
 
 def cmd_eval(args):
     """Evaluate prediction accuracy against outcomes."""
-    max_age_s = float(args.days) * 24 * 3600
-    stats = evaluate_predictions(max_age_s=max_age_s, sim_threshold=args.sim)
+    days = float(args.days)
+    sim_threshold = float(args.sim)
+    if days < 0:
+        print("[SPARK] Evaluation days must be zero or greater")
+        raise SystemExit(1)
+    if sim_threshold < 0.0 or sim_threshold > 1.0:
+        print("[SPARK] Similarity threshold must be between 0 and 1")
+        raise SystemExit(1)
+
+    max_age_s = days * 24 * 3600
+    stats = evaluate_predictions(max_age_s=max_age_s, sim_threshold=sim_threshold)
     print("[SPARK] Evaluation")
     print(f"   Predictions: {stats['predictions']}")
     print(f"   Outcomes: {stats['outcomes']}")
