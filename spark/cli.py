@@ -1319,7 +1319,13 @@ def cmd_advice_feedback(args):
     """Record explicit feedback on advice helpfulness."""
     if args.pending:
         from lib.advice_feedback import list_requests
-        items = list_requests(limit=args.limit or 5)
+        raw_limit = getattr(args, "limit", 5)
+        limit = int(raw_limit if raw_limit is not None else 5)
+        try:
+            items = list_requests(limit=limit)
+        except ValueError as exc:
+            print(f"[SPARK] Advice feedback requests failed: {exc}")
+            sys.exit(1)
         if not items:
             print("[SPARK] No pending advice feedback requests.")
             return

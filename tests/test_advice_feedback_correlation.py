@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 import lib.advice_feedback as af
 
 
@@ -92,3 +94,23 @@ def test_record_feedback_includes_subagent_lineage(monkeypatch, tmp_path):
     assert row["is_subagent"] is True
     assert row["depth_hint"] == 2
     assert row["session_tree_key"] == "agent:spark-ship"
+
+
+def test_list_requests_respects_zero_and_rejects_negative(monkeypatch, tmp_path):
+    _patch_paths(monkeypatch, tmp_path)
+    af.REQUESTS_FILE.write_text(
+        "\n".join(
+            [
+                json.dumps({"tool": "one", "created_at": 1}),
+                json.dumps({"tool": "two", "created_at": 2}),
+                json.dumps({"tool": "three", "created_at": 3}),
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    assert af.list_requests(limit=0) == []
+    assert [row["tool"] for row in af.list_requests(limit=2)] == ["three", "two"]
+    with pytest.raises(ValueError, match="limit must be zero or greater"):
+        af.list_requests(limit=-1)

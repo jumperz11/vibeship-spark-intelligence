@@ -231,7 +231,12 @@ def record_advice_request(
 def list_requests(limit: int = 10, max_age_s: Optional[int] = None) -> List[Dict[str, Any]]:
     if not REQUESTS_FILE.exists():
         return []
-    lines = REQUESTS_FILE.read_text(encoding="utf-8").splitlines()[-max(1, int(limit or 1)) :]
+    limit = 10 if limit is None else int(limit)
+    if limit < 0:
+        raise ValueError("limit must be zero or greater")
+    if limit == 0:
+        return []
+    lines = REQUESTS_FILE.read_text(encoding="utf-8").splitlines()[-limit:]
     out: List[Dict[str, Any]] = []
     now = time.time()
     for line in reversed(lines):
