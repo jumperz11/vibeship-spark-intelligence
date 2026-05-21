@@ -3109,7 +3109,16 @@ def cmd_learn(args):
     if cat_key not in category_map:
         print(f"Unknown category: {args.category}")
         print(f"Valid: {', '.join(category_map.keys())}")
-        return
+        raise SystemExit(1)
+
+    if not 0.0 <= args.reliability <= 1.0:
+        print(f"Invalid reliability: {args.reliability}")
+        print("Reliability must be between 0 and 1.")
+        raise SystemExit(1)
+
+    if not args.insight.strip():
+        print("Insight text cannot be empty.")
+        raise SystemExit(1)
     
     category = category_map[cat_key]
     cognitive = get_cognitive_learner()
@@ -3120,6 +3129,10 @@ def cmd_learn(args):
         context=args.context or "",
         confidence=args.reliability
     )
+
+    if insight is None:
+        print("[SPARK] Insight was filtered and was not stored.")
+        raise SystemExit(1)
     
     print(f"\nâœ“ Learned [{category.value}]: {insight.insight}")
     print(f"  Reliability: {insight.reliability:.0%}")
