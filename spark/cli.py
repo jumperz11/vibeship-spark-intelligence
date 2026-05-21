@@ -317,7 +317,14 @@ def cmd_process(args):
     processed = 0
     start = time.time()
 
-    max_iterations = args.max_iterations
+    max_iterations = int(args.max_iterations)
+    if max_iterations < 0:
+        print("[SPARK] Max iterations must be zero or greater")
+        raise SystemExit(1)
+    if args.drain and max_iterations == 0:
+        print("[SPARK] bridge_worker cycles: 0, patterns processed: 0")
+        return
+
     timeout_s = args.timeout
 
     while True:
