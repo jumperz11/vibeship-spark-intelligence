@@ -1248,8 +1248,12 @@ def cmd_outcome(args):
     if not result:
         try:
             result = input("Outcome (yes/no/partial): ").strip()
-        except Exception:
-            result = "unknown"
+        except (EOFError, KeyboardInterrupt):
+            print("[SPARK] Outcome not recorded: pass --result yes|no|partial or run interactively.")
+            return
+    if not result:
+        print("[SPARK] Outcome not recorded: pass --result yes|no|partial or run interactively.")
+        return
     if text is None:
         try:
             text = input("Notes (optional): ").strip()
