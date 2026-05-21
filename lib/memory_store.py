@@ -389,6 +389,14 @@ def _connect() -> sqlite3.Connection:
     return conn
 
 
+def _connect_readonly_existing() -> Optional[sqlite3.Connection]:
+    if not DB_PATH.exists():
+        return None
+    conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
 def _ensure_schema(conn: sqlite3.Connection) -> None:
     conn.execute(
         """
@@ -990,9 +998,14 @@ def purge_telemetry_memories(
     max_preview: int = 20,
 ) -> Dict[str, Any]:
     """Purge telemetry/sequence noise from memory_store."""
-    conn = _connect()
+    conn = _connect_readonly_existing() if dry_run else _connect()
+    if conn is None:
+        return {"removed": 0, "preview": [], "dry_run": dry_run}
     try:
-        rows = conn.execute("SELECT memory_id, content FROM memories").fetchall()
+        try:
+            rows = conn.execute("SELECT memory_id, content FROM memories").fetchall()
+        except sqlite3.OperationalError:
+            return {"removed": 0, "preview": [], "dry_run": dry_run}
         to_delete: List[str] = []
         preview: List[str] = []
         for r in rows:
