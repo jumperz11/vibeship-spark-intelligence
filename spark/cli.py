@@ -1268,6 +1268,9 @@ def cmd_outcome(args):
     if args.link_key:
         link_keys.extend([k for k in args.link_key if k])
     link_count = int(args.link_count or 0)
+    if link_count < 0:
+        print("[SPARK] Link count must be zero or greater")
+        raise SystemExit(1)
     if args.link_latest:
         link_count = max(link_count, 1)
     if link_count > 0:
