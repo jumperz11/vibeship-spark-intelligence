@@ -782,5 +782,13 @@ def format_status_lines(status: dict[str, dict], bridge_stale_s: int = 90) -> li
         f"[spark] pulse_dir: {SPARK_PULSE_DIR}"
         + ("" if (SPARK_PULSE_DIR / "app.py").exists() else " (app.py missing)")
     )
-    lines.append(f"Spark Pulse: {PULSE_URL}")
+    pulse_app_exists = (SPARK_PULSE_DIR / "app.py").exists()
+    if pulse.get("healthy"):
+        lines.append(f"Spark Pulse: {PULSE_URL}")
+    elif not pulse_app_exists:
+        lines.append("Spark Pulse: unavailable (app.py missing)")
+    elif pulse.get("running"):
+        lines.append(f"Spark Pulse: starting or unhealthy ({PULSE_URL})")
+    else:
+        lines.append("Spark Pulse: stopped")
     return lines
