@@ -2167,7 +2167,9 @@ def cmd_contradictions(args):
         idx = args.resolve
         res_type = args.resolution_type or "context"
         res = args.resolution or ""
-        detector.resolve(idx, res_type, res)
+        if not detector.resolve(idx, res_type, res):
+            print(f"[SPARK] Contradiction not found for index: {idx}")
+            raise SystemExit(1)
         print(f"[SPARK] Contradiction {idx} resolved as: {res_type}")
         return
 

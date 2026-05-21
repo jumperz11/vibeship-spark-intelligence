@@ -287,7 +287,7 @@ class ContradictionDetector:
         # Default to uncertain
         return ContradictionType.UNCERTAIN
 
-    def resolve(self, contradiction_idx: int, resolution_type: str, resolution: str = ""):
+    def resolve(self, contradiction_idx: int, resolution_type: str, resolution: str = "") -> bool:
         """
         Resolve a contradiction.
 
@@ -297,24 +297,27 @@ class ContradictionDetector:
         - "keep_both": Both are valid
         - "discard_new": Keep old, ignore new
         """
-        if 0 <= contradiction_idx < len(self.contradictions):
-            c = self.contradictions[contradiction_idx]
-            c.resolved = True
-            c.resolution_type = resolution_type
-            c.resolution = resolution
-            self._save_contradictions()
+        if contradiction_idx < 0 or contradiction_idx >= len(self.contradictions):
+            return False
 
-            # If updating, modify the existing insight
-            if resolution_type == "update":
-                try:
-                    from .cognitive_learner import get_cognitive_learner
-                    learner = get_cognitive_learner()
-                    if c.existing_key in learner.insights:
-                        # Mark old as contradicted
-                        learner.insights[c.existing_key].times_contradicted += 1
-                        learner._save_insights()
-                except Exception:
-                    pass
+        c = self.contradictions[contradiction_idx]
+        c.resolved = True
+        c.resolution_type = resolution_type
+        c.resolution = resolution
+        self._save_contradictions()
+
+        # If updating, modify the existing insight
+        if resolution_type == "update":
+            try:
+                from .cognitive_learner import get_cognitive_learner
+                learner = get_cognitive_learner()
+                if c.existing_key in learner.insights:
+                    # Mark old as contradicted
+                    learner.insights[c.existing_key].times_contradicted += 1
+                    learner._save_insights()
+            except Exception:
+                pass
+        return True
 
     def get_unresolved(self) -> List[Tuple[int, Contradiction]]:
         """Get all unresolved contradictions."""
