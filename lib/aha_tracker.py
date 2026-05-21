@@ -25,7 +25,7 @@ from typing import Dict, List, Optional, Tuple
 from dataclasses import dataclass, asdict
 from enum import Enum
 
-SPARK_DIR = Path(__file__).parent.parent / ".spark"
+SPARK_DIR = Path.home() / ".spark"
 AHA_FILE = SPARK_DIR / "aha_moments.json"
 
 

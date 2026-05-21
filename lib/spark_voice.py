@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Any
 from dataclasses import dataclass, field, asdict
 
-SPARK_DIR = Path(__file__).parent.parent / ".spark"
+SPARK_DIR = Path.home() / ".spark"
 VOICE_FILE = SPARK_DIR / "voice.json"
 
 
