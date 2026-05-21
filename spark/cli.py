@@ -2200,8 +2200,6 @@ def cmd_eidos(args):
         get_deferred_tracker
     )
 
-    store = get_store()
-
     # Metrics command
     if args.metrics:
         calc = get_metrics_calculator()
@@ -2236,6 +2234,8 @@ def cmd_eidos(args):
         print(f"    New rules: {weekly['new_heuristics']} heuristics, {weekly['new_sharp_edges']} sharp edges")
         print()
         return
+
+    store = get_store()
 
     # Evidence command
     if args.evidence:

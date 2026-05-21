@@ -89,6 +89,48 @@ class MetricsCalculator:
             db_path = str(Path.home() / ".spark" / "eidos.db")
         self.db_path = db_path
 
+    def _empty_metrics(self) -> Dict[str, Any]:
+        """Return the zero-state metrics report without opening SQLite."""
+        return {
+            "north_star": {
+                "compounding_rate_pct": 0.0,
+                "target": 40.0,
+                "status": "below_target",
+            },
+            "compounding": {
+                "total_episodes": 0,
+                "episodes_using_memory": 0,
+                "successful_episodes": 0,
+                "memory_led_to_success": 0,
+            },
+            "reuse": {
+                "total_steps": 0,
+                "steps_with_retrieval": 0,
+                "steps_citing_memory": 0,
+                "reuse_rate_pct": 0.0,
+            },
+            "effectiveness": {
+                "with_memory": {"episodes": 0, "successes": 0, "rate_pct": 0.0},
+                "without_memory": {"episodes": 0, "successes": 0, "rate_pct": 0.0},
+                "memory_advantage_pct": 0.0,
+            },
+            "loop_suppression": {
+                "avg_retries": 0.0,
+                "max_retries": 0,
+                "episodes_over_threshold": 0,
+                "target_max": 3,
+            },
+            "distillation_quality": [],
+            "weekly": {
+                "episodes": 0,
+                "success_rate_pct": 0.0,
+                "new_heuristics": 0,
+                "new_sharp_edges": 0,
+                "new_anti_patterns": 0,
+                "new_playbooks": 0,
+            },
+        }
+
     def compounding_rate(self) -> CompoundingMetrics:
         """
         Calculate the COMPOUNDING RATE - the north star metric.
@@ -314,6 +356,9 @@ class MetricsCalculator:
 
     def all_metrics(self) -> Dict[str, Any]:
         """Get all metrics in a single call."""
+        if not Path(self.db_path).exists():
+            return self._empty_metrics()
+
         compounding = self.compounding_rate()
         reuse = self.reuse_rate()
         effectiveness = self.memory_effectiveness()
